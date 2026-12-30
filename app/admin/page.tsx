@@ -10,6 +10,7 @@ const DEFAULT_COVER = "/images/logo.png";
 
 const STORAGE_BUCKET =
   process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
+  process.env.NEXT_PUBLIC_SUPABASE_STORAGE ||
   "product-images";
 
 type Category = {
@@ -1087,14 +1088,14 @@ export default function AdminPage() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,#4a1221_0%,_#6d1a2d_24%,_#7d1d2a_52%,_#90374a_100%)] p-6"
+        className="flex min-h-screen items-center justify-center bg-[var(--shine-ivory)] p-6"
       >
-        <div className="rounded-3xl bg-white/90 p-8 text-center shadow-[0_18px_40px_rgba(36,8,17,0.2)]">
+        <div className="rounded-3xl bg-[var(--shine-white-warm)]/90 p-8 text-center shadow-[0_18px_40px_rgba(81,72,62,0.1)]">
           <div className="mb-4 text-3xl">
             ✦
           </div>
 
-          <p className="font-semibold">
+          <p className="font-semibold text-[var(--shine-brown-dark)]">
             در حال بررسی دسترسی...
           </p>
         </div>
@@ -1110,7 +1111,7 @@ export default function AdminPage() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,#4a1221_0%,_#6d1a2d_24%,_#7d1d2a_52%,_#90374a_100%)] p-6"
+        className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-6"
       >
         <div className="w-full max-w-md rounded-3xl bg-white/90 p-8 shadow-[0_18px_40px_rgba(36,8,17,0.2)]">
 
@@ -1142,7 +1143,7 @@ export default function AdminPage() {
               }
               placeholder="ایمیل مدیر"
               autoComplete="email"
-              className="w-full rounded-xl border p-4 outline-none focus:border-[#D4AF37]"
+              className="w-full rounded-xl border p-4 outline-none focus:border-[var(--shine-gold)]"
             />
 
             <input
@@ -1155,7 +1156,7 @@ export default function AdminPage() {
               }
               placeholder="رمز عبور"
               autoComplete="current-password"
-              className="w-full rounded-xl border p-4 outline-none focus:border-[#D4AF37]"
+              className="w-full rounded-xl border p-4 outline-none focus:border-[var(--shine-gold)]"
               onKeyDown={(e) => {
                 if (
                   e.key === "Enter"
@@ -1169,7 +1170,7 @@ export default function AdminPage() {
               type="button"
               onClick={handleLogin}
               disabled={loginLoading}
-              className="w-full rounded-xl bg-[#D4AF37] py-4 font-bold text-white disabled:opacity-60"
+              className="w-full rounded-xl bg-[var(--shine-gold)] py-4 font-bold text-white disabled:opacity-60"
             >
               {loginLoading
                 ? "در حال ورود..."
@@ -1189,9 +1190,9 @@ export default function AdminPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,#4a1221_0%,_#6d1a2d_24%,_#7d1d2a_52%,_#90374a_100%)] p-4 md:p-10"
+      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-4 md:p-10"
     >
-      <div className="mx-auto max-w-6xl rounded-3xl bg-[#fffaf7]/90 p-5 shadow-[0_18px_40px_rgba(36,8,17,0.18)] md:p-10">
+      <div className="mx-auto max-w-6xl rounded-3xl bg-[var(--shine-ivory-light)]/90 p-5 shadow-[0_18px_40px_rgba(36,8,17,0.18)] md:p-10">
 
         {/* HEADER */}
 
@@ -1254,7 +1255,7 @@ export default function AdminPage() {
                   )
                 }
                 placeholder="نام دسته‌بندی"
-                className="rounded-xl border p-4 outline-none focus:border-[#D4AF37]"
+                className="rounded-xl border p-4 outline-none focus:border-[var(--shine-gold)]"
               />
 
               <input
@@ -1265,7 +1266,7 @@ export default function AdminPage() {
                   )
                 }
                 placeholder="اسلاگ"
-                className="rounded-xl border p-4 outline-none focus:border-[#D4AF37]"
+                className="rounded-xl border p-4 outline-none focus:border-[var(--shine-gold)]"
               />
 
             </div>
@@ -1354,7 +1355,7 @@ export default function AdminPage() {
                 disabled={
                   catSaving
                 }
-                className="rounded-xl bg-[#D4AF37] px-7 py-3 font-bold text-white disabled:opacity-60"
+                className="rounded-xl bg-[var(--shine-gold)] px-7 py-3 font-bold text-white disabled:opacity-60"
               >
                 {catSaving
                   ? "در حال ذخیره..."
@@ -1709,7 +1710,7 @@ export default function AdminPage() {
                   saving ||
                   uploadingImages
                 }
-                className="flex-1 rounded-xl bg-[#D4AF37] py-4 font-bold text-white disabled:opacity-60"
+                className="flex-1 rounded-xl bg-[var(--shine-gold)] py-4 font-bold text-white disabled:opacity-60"
               >
                 {uploadingImages
                   ? "در حال آپلود تصاویر..."
@@ -1798,7 +1799,7 @@ export default function AdminPage() {
                             {item.slug}
                           </p>
 
-                          <p className="mt-2 font-bold text-[#D4AF37]">
+                          <p className="mt-2 font-bold text-[var(--shine-gold)]">
                             {item.price} تومان
                           </p>
 

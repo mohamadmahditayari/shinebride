@@ -10,7 +10,7 @@ export const fallbackCategories = [
   { id: 5, name: "آباژور", slug: "abajour", image: "/images/abajour/abajour.jpg" },
 ];
 
-const HIDDEN_CATEGORY_SLUGS = new Set([]);
+const HIDDEN_CATEGORY_SLUGS = new Set<string>([]);
 
 export const fallbackProductsByCategory: Record<string, Array<any>> = {
   esfand: [

@@ -31,12 +31,12 @@ export default async function FeaturedProducts() {
   return (
     <section className="mx-auto max-w-7xl px-4 pb-20 md:px-8 md:pb-32">
       <div className="mb-12 text-center md:mb-20">
-        <p className="mb-3 text-xs uppercase tracking-[4px] text-[#7d1d2a]">کالکشن ما</p>
-        <h2 className="text-3xl font-black text-[#0d0d0d] md:text-5xl">محصولات ویژه</h2>
+        <p className="mb-3 text-xs uppercase tracking-[4px] text-[var(--shine-gold)]">کالکشن ما</p>
+        <h2 className="text-3xl font-black text-[var(--shine-brown-dark)] md:text-5xl">محصولات ویژه</h2>
         <div className="mt-5 flex items-center justify-center gap-3">
-          <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#7d1d2a]" />
-          <span className="text-[#e5bb6d]">✦</span>
-          <div className="h-px w-12 bg-gradient-to-l from-transparent to-[#7d1d2a]" />
+          <div className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--shine-gold)]" />
+          <span className="text-[var(--shine-gold)]">✦</span>
+          <div className="h-px w-12 bg-gradient-to-l from-transparent to-[var(--shine-gold)]" />
         </div>
       </div>
 
@@ -45,7 +45,7 @@ export default async function FeaturedProducts() {
           <Link
             key={item.slug}
             href={`/products/${item.slug}`}
-            className="group relative overflow-hidden rounded-2xl bg-[#fffaf7]/90 shadow-[0_12px_28px_rgba(35,10,17,0.08)] transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl md:rounded-3xl"
+            className="group relative overflow-hidden rounded-2xl bg-[var(--shine-ivory-light)]/90 shadow-[0_12px_28px_rgba(81,72,62,0.08)] transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl md:rounded-3xl"
           >
             <div className="relative aspect-square w-full overflow-hidden md:aspect-[3/4]">
               <OptimizedImage
@@ -56,7 +56,7 @@ export default async function FeaturedProducts() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
-              <div className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] tracking-widest text-[#7d1d2a] backdrop-blur md:text-xs">
+              <div className="absolute right-3 top-3 rounded-full bg-[var(--shine-white-warm)]/90 px-3 py-1 text-[10px] tracking-widest text-[var(--shine-brown-dark)] backdrop-blur">
                 ویژه
               </div>
 
@@ -66,10 +66,10 @@ export default async function FeaturedProducts() {
               </div>
             </div>
 
-            <div className="hidden border-t border-gray-50 p-5 text-center md:block">
-              <h3 className="text-xl font-black text-[#0d0d0d] transition group-hover:text-[#7d1d2a]">{item.name}</h3>
-              <p className="mt-1 text-sm font-medium text-[#0d0d0d]">جدیدترین مدلهای اختصاصی</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#7d1d2a]">
+            <div className="hidden border-t border-[var(--shine-gold)]/10 p-5 text-center md:block">
+              <h3 className="text-xl font-black text-[var(--shine-brown-dark)] transition group-hover:text-[var(--shine-gold)]">{item.name}</h3>
+              <p className="mt-1 text-sm font-medium text-[var(--shine-brown-dark)]">جدیدترین مدلهای اختصاصی</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--shine-gold)]">
                 مشاهده مدلها <span className="transition group-hover:translate-x-[-4px]">←</span>
               </span>
             </div>

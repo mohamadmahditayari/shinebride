@@ -20,19 +20,19 @@ export default async function ProductsPage({ searchParams }: Props) {
   const searchResults = q ? await searchProducts(q) : [];
 
   return (
-    <main className="yalda-page-shell min-h-screen">
+    <main className="shine-page-shell min-h-screen bg-[var(--shine-ivory)]">
       <div className="relative overflow-hidden px-6 py-16 text-center md:py-24">
-        <div className="pointer-events-none absolute -top-20 left-1/2 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#7d1d2a]/10 blur-3xl" />
-        <p className="mb-4 text-xs uppercase tracking-[5px] text-[#7d1d2a]">کالکشن ShineBride</p>
-        <h1 className="text-4xl font-black text-[#0d0d0d] md:text-6xl">
-          {q ? `نتایج جستجو برای “${q}”` : "دسته بندی محصولات"}
+        <div className="pointer-events-none absolute -top-20 left-1/2 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[var(--shine-gold)]/8 blur-3xl" />
+        <p className="mb-4 text-xs uppercase tracking-[5px] text-[var(--shine-gold)]">کالکشن ShineBride</p>
+        <h1 className="text-4xl font-black text-[var(--shine-brown-dark)] md:text-6xl">
+          {q ? `نتایج جستجو برای "${q}"` : "دسته بندی محصولات"}
         </h1>
         <div className="mt-5 flex items-center justify-center gap-3">
-          <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#7d1d2a]" />
-          <span className="text-[#e5bb6d]">✦</span>
-          <div className="h-px w-12 bg-gradient-to-l from-transparent to-[#7d1d2a]" />
+          <div className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--shine-gold)]" />
+          <span className="text-[var(--shine-gold)]">✦</span>
+          <div className="h-px w-12 bg-gradient-to-l from-transparent to-[var(--shine-gold)]" />
         </div>
-        <p className="mt-5 text-sm font-bold text-[#0d0d0d]">
+        <p className="mt-5 text-sm font-bold text-[var(--shine-brown-dark)]">
           {q ? `${searchResults.length} محصول پیدا شد` : "دسته بندی مورد نظر خود را انتخاب کنید"}
         </p>
       </div>
@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: Props) {
               category={searchResults[0]?.category || "products"}
             />
           ) : (
-            <div className="py-24 text-center text-[#1a1a1a]">هیچ محصولی برای این جستجو پیدا نشد.</div>
+            <div className="py-24 text-center text-[var(--shine-gray-soft)]">هیچ محصولی برای این جستجو پیدا نشد.</div>
           )
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
@@ -56,7 +56,7 @@ export default async function ProductsPage({ searchParams }: Props) {
               <Link
                 key={cat.id}
                 href={`/products/${String(cat.slug || cat.name || "").trim()}`}
-                className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl md:rounded-3xl"
+                className="group relative overflow-hidden rounded-2xl bg-[var(--shine-white-warm)] shadow-md transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl md:rounded-3xl"
               >
                 <div className="relative aspect-square w-full overflow-hidden md:aspect-[3/4]">
                   <img
@@ -66,7 +66,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
 
-                  <div className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] tracking-widest text-[#7d1d2a] backdrop-blur md:text-xs">
+                  <div className="absolute right-3 top-3 rounded-full bg-[var(--shine-white-warm)]/90 px-3 py-1 text-[10px] tracking-widest text-[var(--shine-brown-dark)] backdrop-blur md:text-xs">
                     ویژه
                   </div>
 
@@ -76,10 +76,10 @@ export default async function ProductsPage({ searchParams }: Props) {
                   </div>
                 </div>
 
-                <div className="hidden border-t border-gray-50 p-5 text-center md:block">
-                  <h2 className="text-xl font-semibold text-[#171717] transition group-hover:text-[#7d1d2a]">{getCategoryName(cat)}</h2>
-                  <p className="mt-1 text-sm font-medium text-[#171717]">محصولات اختصاصی این دسته</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#7d1d2a]">
+                <div className="hidden border-t border-[var(--shine-gold)]/10 p-5 text-center md:block">
+                  <h2 className="text-xl font-semibold text-[var(--shine-brown-dark)] transition group-hover:text-[var(--shine-gold)]">{getCategoryName(cat)}</h2>
+                  <p className="mt-1 text-sm font-medium text-[var(--shine-brown-dark)]">محصولات اختصاصی این دسته</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--shine-gold)]">
                     مشاهده مدلها <span className="transition group-hover:-translate-x-1">←</span>
                   </span>
                 </div>

@@ -31,7 +31,7 @@ export default function ProductGallery({ images, alt }: Props) {
               type="button"
               onClick={() => setSelectedImage(index)}
               className={`overflow-hidden rounded-2xl border-2 transition ${
-                selectedImage === index ? "border-[#7d1d2a]" : "border-transparent"
+                selectedImage === index ? "border-[var(--shine-gold)]" : "border-transparent"
               }`}
             >
               <OptimizedImage

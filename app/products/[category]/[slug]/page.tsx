@@ -57,28 +57,28 @@ export default async function ProductPage({ params }: Props) {
       : ["/images/logo.png"];
 
   return (
-    <main className="yalda-page-shell min-h-screen">
+    <main className="shine-page-shell min-h-screen bg-[var(--shine-ivory)]">
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-20">
         <div className="grid gap-10 md:grid-cols-2 md:gap-16">
           <ProductGallery images={images} alt={product.name} />
 
           <div className="flex flex-col justify-center">
-            <p className="mb-4 text-xs uppercase tracking-[3px] text-[#7d1d2a]">{product.category}</p>
+            <p className="mb-4 text-xs uppercase tracking-[3px] text-[var(--shine-gold)]">{product.category}</p>
 
-            <h1 className="text-3xl font-black text-[#0d0d0d] md:text-4xl">{product.name}</h1>
+            <h1 className="text-3xl font-black text-[var(--shine-brown-dark)] md:text-4xl">{product.name}</h1>
 
             <div className="mt-5 flex items-center gap-3">
-              <div className="h-px w-8 bg-[#7d1d2a]" />
-              <span className="text-xs text-[#e5bb6d]">✦</span>
+              <div className="h-px w-8 bg-[var(--shine-gold)]" />
+              <span className="text-xs text-[var(--shine-gold)]">✦</span>
             </div>
 
-            <p className="mt-5 text-2xl font-bold text-[#7d1d2a] md:text-3xl">
+            <p className="mt-5 text-2xl font-bold text-[var(--shine-gold)] md:text-3xl">
               {product.price}
-              <span className="text-base font-normal text-[#6d3b42]"> تومان</span>
+              <span className="text-base font-normal text-[var(--shine-gray-soft)]"> تومان</span>
             </p>
 
             {product.description && (
-              <p className="mt-6 whitespace-pre-line border-t border-[#7d1d2a]/15 pt-6 text-sm font-extrabold leading-9 text-[#0a0a0a]">
+              <p className="mt-6 whitespace-pre-line border-t border-[var(--shine-gold)]/15 pt-6 text-sm font-extrabold leading-9 text-[var(--shine-brown-dark)]">
                 {product.description}
               </p>
             )}

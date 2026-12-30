@@ -40,7 +40,7 @@ function ProductCard({ item, index }: { item: Product; index: number }) {
     >
       <Link
         href={`/products/${item.category}/${item.slug}`}
-        className="group block overflow-hidden rounded-2xl bg-[#fffaf7]/90 shadow-[0_12px_28px_rgba(35,10,17,0.08)] transition-shadow duration-500 hover:shadow-2xl md:rounded-3xl"
+        className="group block overflow-hidden rounded-2xl bg-[var(--shine-white-warm)] shadow-[0_8px_24px_rgba(81,72,62,0.05)] transition-shadow duration-500 hover:shadow-2xl md:rounded-3xl"
       >
         <div className="relative aspect-[3/4] w-full overflow-hidden">
           <OptimizedImage
@@ -51,23 +51,23 @@ function ProductCard({ item, index }: { item: Product; index: number }) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
 
-          <div className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[10px] tracking-widest text-[#7d1d2a] backdrop-blur">
+          <div className="absolute right-3 top-3 rounded-full bg-[var(--shine-white-warm)]/90 px-3 py-1 text-[10px] tracking-widest text-[var(--shine-brown-dark)] backdrop-blur">
             ویژه
           </div>
 
           <div className="absolute bottom-0 left-0 right-0 p-4 md:hidden">
             <h2 className="text-base font-semibold text-white">{item.name}</h2>
-            <p className="mt-0.5 text-sm font-bold text-[#e5bb6d]">{item.price} تومان</p>
+            <p className="mt-0.5 text-sm font-bold text-[var(--shine-gold-light)]">{item.price} تومان</p>
           </div>
         </div>
 
         <div className="hidden p-5 md:block">
-          <h2 className="text-lg font-black text-[#0d0d0d] transition group-hover:text-[#7d1d2a]">{item.name}</h2>
-          <p className="mt-1 font-bold text-[#7d1d2a]">{item.price} تومان</p>
+          <h2 className="text-lg font-black text-[var(--shine-brown-dark)] transition group-hover:text-[var(--shine-gold)]">{item.name}</h2>
+          <p className="mt-1 font-bold text-[var(--shine-gold)]">{item.price} تومان</p>
           {item.description && (
-            <p className="mt-2 line-clamp-2 text-[11px] font-black leading-6 text-gray-700 tracking-[0.01em]">{item.description}</p>
+            <p className="mt-2 line-clamp-2 text-[11px] font-black leading-6 text-[var(--shine-gray-soft)] tracking-[0.01em]">{item.description}</p>
           )}
-          <div className="mt-4 flex items-center gap-1 text-sm font-medium text-[#7d1d2a]">
+          <div className="mt-4 flex items-center gap-1 text-sm font-medium text-[var(--shine-gold)]">
             مشاهده محصول
             <span className="transition group-hover:-translate-x-1">←</span>
           </div>
