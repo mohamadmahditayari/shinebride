@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
@@ -1208,13 +1209,21 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-xl bg-gray-800 px-6 py-3 text-sm font-semibold text-white"
-          >
-            خروج از پنل
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/admin/orders"
+              className="rounded-xl border border-[var(--shine-gold)] px-6 py-3 text-sm font-semibold text-[var(--shine-brown-dark)]"
+            >
+              سفارش‌ها و رسیدها
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-xl bg-gray-800 px-6 py-3 text-sm font-semibold text-white"
+            >
+              خروج از پنل
+            </button>
+          </div>
 
         </div>
 
@@ -1892,6 +1901,33 @@ export default function AdminPage() {
 
             </div>
           )}
+
+        </section>
+
+        {/* =====================================================
+            ORDERS
+        ===================================================== */}
+
+        <section className="mt-12">
+
+          <div className="mb-6 flex items-center justify-between">
+
+            <h2 className="text-3xl font-bold">
+              سفارش‌ها
+            </h2>
+
+            <Link
+              href="/admin/orders"
+              className="rounded-xl bg-[var(--shine-gold)] px-4 py-2 text-sm font-semibold text-white"
+            >
+              مدیریت سفارش‌ها
+            </Link>
+
+          </div>
+
+          <div className="rounded-2xl border bg-gray-50 p-8 text-center text-gray-500">
+            اینجا می‌توانی لیست سفارش‌ها را ببینی و مدیریت کنی.
+          </div>
 
         </section>
 

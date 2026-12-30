@@ -1,0 +1,234 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+
+type OrderItem = {
+  id?: string | number;
+  name?: string;
+  quantity?: number;
+  price?: number;
+  total?: number;
+};
+
+type Order = {
+  id: string | number;
+  created_at?: string;
+  status?: string;
+  customer_name?: string;
+  phone?: string;
+  province?: string;
+  city?: string;
+  address?: string;
+  postal_code?: string;
+  items?: OrderItem[];
+  receipt_path?: string;
+};
+
+export default function AdminOrdersPage() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) {
+        setSession(data.session);
+        setLoading(false);
+      }
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (mounted) setSession(nextSession);
+    });
+
+    return () => {
+      mounted = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session) loadOrders();
+  }, [session]);
+
+  async function handleLogin() {
+    setMessage("");
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) setMessage("ایمیل یا رمز عبور اشتباه است.");
+  }
+
+  async function loadOrders() {
+    setMessage("");
+    const { data, error } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setMessage("نمایش سفارش‌ها در دسترسی فعلی ممکن نیست. سیاست RLS جدول orders را بررسی کنید.");
+      setOrders([]);
+      return;
+    }
+
+    setOrders((data || []) as Order[]);
+  }
+
+  async function openReceipt(receiptPath?: string) {
+    if (!receiptPath) {
+      setMessage("مسیر رسید برای این سفارش ثبت نشده است.");
+      return;
+    }
+
+    const { data, error } = await supabase.storage
+      .from("payment-receipts")
+      .createSignedUrl(receiptPath, 300);
+
+    if (error || !data?.signedUrl) {
+      setMessage("دریافت لینک امن رسید ممکن نیست. سیاست Storage را بررسی کنید.");
+      return;
+    }
+
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function updateStatus(id: string | number, status: "approved" | "rejected") {
+    const { error } = await supabase
+      .from("orders")
+      .update({ status })
+      .eq("id", id);
+
+    if (error) {
+      setMessage("تغییر وضعیت ممکن نیست. سیاست RLS یا مجوز ادمین را بررسی کنید.");
+      return;
+    }
+
+    setMessage(status === "approved" ? "سفارش تأیید شد." : "سفارش رد شد.");
+    await loadOrders();
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    setOrders([]);
+  }
+
+  function formatDate(value?: string) {
+    if (!value) return "نامشخص";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat("fa-IR", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  }
+
+  if (loading) {
+    return <main dir="rtl" className="min-h-screen bg-[var(--shine-ivory)] p-8 text-center">در حال بررسی ورود...</main>;
+  }
+
+  if (!session) {
+    return (
+      <main dir="rtl" className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-6">
+        <div className="w-full max-w-md rounded-3xl bg-white/90 p-8 shadow-[0_18px_40px_rgba(36,8,17,0.2)]">
+          <h1 className="text-center text-3xl font-bold">ورود ادمین</h1>
+          {message && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
+          <div className="mt-7 space-y-4">
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ایمیل ادمین" autoComplete="email" className="w-full rounded-xl border p-4 outline-none" />
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="رمز عبور" autoComplete="current-password" className="w-full rounded-xl border p-4 outline-none" />
+            <button type="button" onClick={handleLogin} className="w-full rounded-xl bg-[var(--shine-gold)] py-4 font-bold text-white">ورود</button>
+            <Link href="/admin" className="block text-center text-sm text-[var(--shine-brown-dark)]">بازگشت به مدیریت محصولات</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main dir="rtl" className="min-h-screen bg-[var(--shine-ivory)] p-4 md:p-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 flex flex-col gap-4 rounded-3xl border border-[var(--shine-gold)]/15 bg-white p-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-xs tracking-[3px] text-[var(--shine-gold)]">SHINEBRIDE</p>
+            <h1 className="mt-2 text-2xl font-bold md:text-3xl">سفارش‌ها و رسیدهای پرداخت</h1>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/admin" className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">مدیریت محصولات</Link>
+            <button type="button" onClick={loadOrders} className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">بروزرسانی</button>
+            <button type="button" onClick={logout} className="rounded-xl bg-gray-800 px-5 py-3 text-sm font-bold text-white">خروج</button>
+          </div>
+        </header>
+
+        {message && <p className="mb-5 rounded-2xl border border-[var(--shine-gold)]/20 bg-white p-4 text-sm">{message}</p>}
+
+        {orders.length === 0 ? (
+          <section className="rounded-3xl border border-dashed border-[var(--shine-gold)]/30 bg-white p-10 text-center text-gray-500">
+            سفارش یا رسیدی برای نمایش وجود ندارد.
+          </section>
+        ) : (
+          <section className="space-y-5">
+            {orders.map((order) => {
+              const status = order.status || "pending";
+              const statusLabel = status === "approved" ? "تأیید شده" : status === "rejected" ? "رد شده" : "در انتظار بررسی";
+
+              return (
+                <article key={String(order.id)} className="rounded-3xl border border-[var(--shine-gold)]/15 bg-white p-5 shadow-sm md:p-6">
+                  <div className="flex flex-col gap-3 border-b border-[var(--shine-gold)]/10 pb-4 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <p className="text-xs text-gray-500">شماره سفارش</p>
+                      <p className="mt-1 font-mono font-bold">{String(order.id)}</p>
+                    </div>
+                    <span className="rounded-full border px-4 py-2 text-xs font-bold">{statusLabel}</span>
+                  </div>
+
+                  <div className="grid gap-5 py-5 md:grid-cols-2">
+                    <div className="space-y-2 text-sm">
+                      <p><span className="text-gray-500">مشتری:</span> <b>{order.customer_name || "ثبت نشده"}</b></p>
+                      <p><span className="text-gray-500">موبایل:</span> <bdi dir="ltr">{order.phone || "ثبت نشده"}</bdi></p>
+                      <p><span className="text-gray-500">آدرس:</span> {order.province || ""}، {order.city || ""}، {order.address || ""}</p>
+                      <p><span className="text-gray-500">کد پستی:</span> <bdi dir="ltr">{order.postal_code || "ثبت نشده"}</bdi></p>
+                      <p><span className="text-gray-500">زمان ثبت:</span> {formatDate(order.created_at)}</p>
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-sm text-gray-500">محصولات</p>
+                      <div className="space-y-2">
+                        {(order.items || []).map((item, index) => (
+                          <div key={`${item.id || index}`} className="flex justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2 text-sm">
+                            <span>{item.name || "محصول"} × {item.quantity || 1}</span>
+                            {typeof item.total === "number" && <b>{item.total.toLocaleString("fa-IR")} تومان</b>}
+                          </div>
+                        ))}
+                        {(!order.items || order.items.length === 0) && <p className="text-sm text-gray-400">اطلاعات محصول ثبت نشده است.</p>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-3 border-t border-[var(--shine-gold)]/10 pt-4 md:flex-row">
+                    <button type="button" onClick={() => openReceipt(order.receipt_path)} className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">مشاهده رسید امن</button>
+                    {status === "pending" && (
+                      <>
+                        <button type="button" onClick={() => updateStatus(order.id, "approved")} className="rounded-xl bg-green-700 px-5 py-3 text-sm font-bold text-white">تأیید پرداخت</button>
+                        <button type="button" onClick={() => updateStatus(order.id, "rejected")} className="rounded-xl bg-red-700 px-5 py-3 text-sm font-bold text-white">رد پرداخت</button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

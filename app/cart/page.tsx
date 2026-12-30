@@ -6,7 +6,7 @@ import { normalizeImageSrc } from "@/lib/image";
 import OptimizedImage from "@/components/OptimizedImage";
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQty, clearCart, totalItems } = useCart();
+  const { cart, removeFromCart, updateQty, clearCart, totalItems, totalPrice } = useCart();
 
   if (cart.length === 0) {
     return (
@@ -99,28 +99,26 @@ export default function CartPage() {
 
             <div className="mb-6 flex justify-between font-bold text-[var(--shine-brown-dark)]">
               <span>جمع کل</span>
-              <input
-                type="text"
-                placeholder="وارد کنید..."
-                className="w-32 border-b border-[var(--shine-gold)] bg-transparent text-center text-sm font-bold text-[var(--shine-gold)] outline-none placeholder:text-[var(--shine-gray-soft)]"
-              />
+              <bdi className="text-sm font-bold text-[var(--shine-gold)]">
+                {totalPrice.toLocaleString("fa-IR")} تومان
+              </bdi>
             </div>
+
+            <Link
+              href="/checkout"
+              className="mt-2.5 block w-full rounded-full bg-[var(--shine-gold)] py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-[var(--shine-gold)]/20 transition hover:-translate-y-0.5 hover:bg-[var(--shine-gold-light)]"
+            >
+              ادامه برای پرداخت کارت‌به‌کارت
+            </Link>
 
             <a
               href="https://wa.me/989011322245"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2.5 block w-full rounded-full bg-gradient-to-r from-emerald-600 to-green-500 py-3.5 text-center text-sm text-white shadow-lg shadow-green-500/20 transition hover:-translate-y-0.5"
+              className="mt-3 block w-full rounded-full border border-emerald-500/30 py-3.5 text-center text-sm text-emerald-700 transition hover:bg-emerald-50"
             >
-              ثبت سفارش از واتساپ
+              یا ثبت سفارش از واتساپ
             </a>
-
-            <Link
-              href="/products"
-              className="mt-3 block w-full rounded-full border border-[var(--shine-gold)]/30 py-3.5 text-center text-sm text-[var(--shine-brown-dark)] transition hover:bg-[var(--shine-gold)]/10"
-            >
-              ادامه خرید
-            </Link>
           </div>
         </div>
       </div>
