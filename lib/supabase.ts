@@ -8,6 +8,13 @@ const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON ||
   "placeholder-key";
 
+if (
+  supabaseUrl === "https://placeholder.supabase.co" ||
+  supabaseAnonKey === "placeholder-key"
+) {
+  console.error("Supabase environment variables are missing; using placeholder configuration.");
+}
+
 export const supabase = createClient(
   supabaseUrl,
   supabaseAnonKey,

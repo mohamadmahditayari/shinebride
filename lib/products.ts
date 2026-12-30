@@ -59,9 +59,11 @@ export async function getCategories() {
     if (data && data.length > 0) {
       return data.filter((category) => !HIDDEN_CATEGORY_SLUGS.has(String(category.slug || "").trim().toLowerCase()));
     }
-    
+
+    console.error("Supabase categories query returned no rows");
     return fallbackCategories;
   } catch (error) {
+    console.error("Supabase categories query failed:", error);
     return fallbackCategories;
   }
 }
@@ -79,9 +81,11 @@ export async function getAllProducts() {
     if (data && data.length > 0) {
       return data.map(normalizeProduct);
     }
-    
+
+    console.error("Supabase products query returned no rows");
     return fallbackProducts;
   } catch (error) {
+    console.error("Supabase products query failed:", error);
     return fallbackProducts;
   }
 }
@@ -189,11 +193,9 @@ export async function getProductsByCategory(category: string) {
       .order("created_at", { ascending: false });
 
     if (error) {
-      console.log("Supabase products error:", error);
+      console.error("Supabase category products query failed:", error);
       throw error;
     }
-
-    console.log("Products from Supabase:", data);
 
     if (data && data.length > 0) {
       return data.map((item) =>
@@ -204,17 +206,16 @@ export async function getProductsByCategory(category: string) {
       );
     }
 
-    // FIX: make sure fallback items always carry the category field
+    console.error("Supabase category products query returned no rows:", cleanCategory);
     return (fallbackProductsByCategory[cleanCategory] || []).map((p) => ({
       ...p,
       category: cleanCategory,
     }));
 
   } catch (error) {
-    console.log("Using fallback products:", error);
+    console.error("Using fallback products for category:", category, error);
 
     const cleanCategory = category.trim().toLowerCase();
-    // FIX: same here, for the catch branch
     return (fallbackProductsByCategory[cleanCategory] || []).map((p) => ({
       ...p,
       category: cleanCategory,
@@ -243,8 +244,10 @@ export async function searchProducts(searchTerm: string) {
     if (data && data.length > 0) {
       return data.map(normalizeProduct);
     }
+
+    console.error("Supabase product search returned no rows:", query);
   } catch (error) {
-    console.log("Search fallback triggered:", error);
+    console.error("Supabase product search failed:", error);
   }
 
   return fallbackProducts.filter((product) => {
@@ -280,9 +283,11 @@ export async function getProductBySlug(category: string, slug: string) {
     if (data) {
       return normalizeProduct(data);
     }
-    
+
+    console.error("Supabase product lookup returned no row:", category, slug);
     return fallbackProducts.find(p => p.category === category && p.slug === slug) || null;
   } catch (error) {
+    console.error("Supabase product lookup failed:", category, slug, error);
     return fallbackProducts.find(p => p.category === category && p.slug === slug) || null;
   }
 }
