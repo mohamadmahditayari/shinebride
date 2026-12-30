@@ -1,0 +1,9 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/cart/page": "/cart",
+  "/admin/page": "/admin",
+  "/page": "/",
+  "/products/[category]/page": "/products/[category]",
+  "/products/[category]/[slug]/page": "/products/[category]/[slug]",
+  "/products/page": "/products"
+}
