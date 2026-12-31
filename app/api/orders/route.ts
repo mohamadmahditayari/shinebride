@@ -194,13 +194,13 @@ export async function POST(request: NextRequest) {
       return jsonError("یک یا چند محصول سبد خرید در فروشگاه ثبت نیست یا دیگر موجود نیست؛ سبد را تازه‌سازی کنید.", 400);
     }
 
-    let totalPrice = 0;
+    let subtotal = 0;
     const validatedItems = resolvedItems.map(({ item, product }) => {
       if (!product) throw new Error("محصولی در سبد خرید پیدا نشد.");
       const unitPrice = parseProductPrice(product.price);
       if (!unitPrice || unitPrice < 0) throw new Error(`قیمت محصول «${product.name}» معتبر نیست. با پشتیبانی فروشگاه تماس بگیرید.`);
       const itemTotal = unitPrice * item.quantity;
-      totalPrice += itemTotal;
+      subtotal += itemTotal;
       return {
         id: product.id,
         name: product.name,
@@ -212,6 +212,11 @@ export async function POST(request: NextRequest) {
         cover: product.cover,
       };
     });
+
+    if (!Number.isSafeInteger(subtotal)) return jsonError("مبلغ سفارش از محدوده مجاز بیشتر است.", 400);
+    // Shipping is paid on delivery (پس‌کرایه), so it is not charged or included in checkout totals.
+    const shippingCost = 0;
+    const totalPrice = subtotal + shippingCost;
 
     const uploadedPath = `receipts/${randomUUID()}.${allowedTypes[receipt.type]}`;
     const receiptBuffer = new Uint8Array(await receipt.arrayBuffer());
@@ -239,7 +244,9 @@ export async function POST(request: NextRequest) {
       address,
       postal_code: postalCode,
       items: validatedItems,
-      subtotal: totalPrice,
+      subtotal,
+      shipping_cost: shippingCost,
+      total_price: totalPrice,
       receipt_path: uploadedPath,
       status: "pending",
     }).select("id,created_at,status").single();
