@@ -1,109 +1,158 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
+import { authorizeAdmin, createSupabaseServiceClient } from "@/lib/supabaseServer";
 
 export const runtime = "nodejs";
 
+const RECEIPT_BUCKET = "payment-receipts";
+const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 const allowedTypes: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
 };
 
+type CartRequestItem = { id: string | number; quantity: number };
+type OrderStatus = "pending" | "approved" | "rejected";
+
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ success: false, error: message }, { status });
+}
+
+function normalizeDigits(value: string) {
+  return value
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632));
+}
+
+async function hasValidImageSignature(file: File) {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (file.type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (file.type === "image/png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (file.type === "image/webp") {
+    return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+  return false;
+}
+
 function parsePrice(value: unknown): number {
-  if (typeof value === "number") return value;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
   if (typeof value !== "string") return 0;
-  const parsed = Number(value.replace(/[^0-9.]/g, ""));
+  const normalized = normalizeDigits(value.trim()).replace(/[^0-9.]/g, "");
+  const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export async function POST(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON;
+function getSupabaseConfigurationError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "");
+  if (message.includes("SUPABASE_SERVICE_ROLE_KEY") || message.includes("SUPABASE_URL")) return message;
+  return "اتصال امن به Supabase برقرار نشد. پیکربندی سرور را بررسی کنید.";
+}
 
-  if (!url || !anonKey) {
-    return NextResponse.json(
-      { error: "تنظیمات اتصال Supabase کامل نشده است." },
-      { status: 500 }
-    );
+export async function GET(request: NextRequest) {
+  if (!await authorizeAdmin(request)) return jsonError("دسترسی ادمین تأیید نشد. دوباره وارد پنل شوید یا ADMIN_EMAILS را بررسی کنید.", 401);
+
+  try {
+    const supabase = createSupabaseServiceClient();
+    const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    if (error) {
+      console.error("Admin order list failed:", error);
+      return jsonError(`دریافت سفارش‌ها ناموفق بود: ${error.message}`, 503);
+    }
+    return NextResponse.json({ success: true, orders: data || [] });
+  } catch (error) {
+    console.error("Admin order list configuration failed:", error);
+    return jsonError(getSupabaseConfigurationError(error), 500);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!await authorizeAdmin(request)) return jsonError("دسترسی ادمین تأیید نشد. دوباره وارد پنل شوید یا ADMIN_EMAILS را بررسی کنید.", 401);
+
+  let payload: { id?: string | number; status?: OrderStatus };
+  try {
+    payload = await request.json();
+  } catch {
+    return jsonError("درخواست تغییر وضعیت نامعتبر است.", 400);
+  }
+
+  if ((typeof payload.id !== "string" && typeof payload.id !== "number") || !["pending", "approved", "rejected"].includes(String(payload.status))) {
+    return jsonError("شناسه یا وضعیت سفارش معتبر نیست.", 400);
   }
 
   try {
+    const supabase = createSupabaseServiceClient();
+    const { data, error } = await supabase.from("orders").update({ status: payload.status }).eq("id", payload.id).select("id,status").single();
+    if (error) {
+      console.error("Order status update failed:", error);
+      return jsonError(`تغییر وضعیت سفارش ناموفق بود: ${error.message}`, 503);
+    }
+    return NextResponse.json({ success: true, order: data });
+  } catch (error) {
+    console.error("Order status configuration failed:", error);
+    return jsonError(getSupabaseConfigurationError(error), 500);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  let receiptPath: string | null = null;
+  let supabase: ReturnType<typeof createSupabaseServiceClient> | null = null;
+
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+    if (!url || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return jsonError("اتصال امن به Supabase پیکربندی نشده است. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را در Cloudflare تنظیم کنید.", 500);
+    }
+
     const form = await request.formData();
     const customerName = String(form.get("customerName") || "").trim();
-    const phone = String(form.get("phone") || "").trim();
+    const phone = normalizeDigits(String(form.get("phone") || "").trim());
     const province = String(form.get("province") || "").trim();
     const city = String(form.get("city") || "").trim();
     const address = String(form.get("address") || "").trim();
-    const postalCode = String(form.get("postalCode") || "").replace(/\D/g, "");
+    const postalCode = normalizeDigits(String(form.get("postalCode") || "")).replace(/\D/g, "");
     const receipt = form.get("receipt");
-    const rawItems = String(form.get("items") || "[]");
 
     if (!customerName || !phone || !province || !city || !address || !postalCode) {
-      return NextResponse.json(
-        { error: "لطفاً تمام اطلاعات ارسال را کامل کنید." },
-        { status: 400 }
-      );
+      return jsonError("لطفاً نام، تلفن، استان، شهر، آدرس و کد پستی را کامل کنید.", 400);
     }
-
-    if (!/^09[0-9]{9}$/.test(phone)) {
-      return NextResponse.json(
-        { error: "شماره موبایل معتبر وارد کنید." },
-        { status: 400 }
-      );
+    if (customerName.length > 160 || address.length > 2000 || province.length > 100 || city.length > 100) {
+      return jsonError("طول یکی از اطلاعات واردشده بیش از حد مجاز است.", 400);
     }
+    if (!/^09[0-9]{9}$/.test(phone)) return jsonError("شماره موبایل معتبر وارد کنید (۱۱ رقم و با ۰۹).", 400);
+    if (!/^\d{10}$/.test(postalCode)) return jsonError("کد پستی باید ۱۰ رقم باشد.", 400);
 
-    if (!/^\d{10}$/.test(postalCode)) {
-      return NextResponse.json(
-        { error: "کد پستی باید ۱۰ رقم باشد." },
-        { status: 400 }
-      );
-    }
-
-    let cartItems: Array<{ id: string | number; quantity: number }>;
+    let cartItems: CartRequestItem[];
     try {
-      cartItems = JSON.parse(rawItems);
+      const parsed: unknown = JSON.parse(String(form.get("items") || "[]"));
+      if (!Array.isArray(parsed)) throw new Error("not an array");
+      cartItems = parsed as CartRequestItem[];
     } catch {
-      return NextResponse.json({ error: "اطلاعات سبد خرید نامعتبر است." }, { status: 400 });
+      return jsonError("اطلاعات سبد خرید نامعتبر است.", 400);
+    }
+    if (cartItems.length === 0 || cartItems.length > 50) return jsonError("سبد خرید خالی است یا تعداد اقلام از حد مجاز بیشتر است.", 400);
+
+    const quantities = new Map<string, { id: string | number; quantity: number }>();
+    for (const item of cartItems) {
+      if ((typeof item.id !== "string" && typeof item.id !== "number") || String(item.id).length > 128) {
+        return jsonError("شناسه یکی از محصولات معتبر نیست.", 400);
+      }
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return jsonError("تعداد یکی از محصولات معتبر نیست.", 400);
+      const key = String(item.id);
+      const combinedQuantity = (quantities.get(key)?.quantity || 0) + quantity;
+      if (combinedQuantity > 99) return jsonError("تعداد یکی از محصولات از حد مجاز بیشتر است.", 400);
+      quantities.set(key, { id: item.id, quantity: combinedQuantity });
     }
 
-    if (!Array.isArray(cartItems) || cartItems.length === 0) {
-      return NextResponse.json({ error: "سبد خرید خالی است." }, { status: 400 });
-    }
+    if (!(receipt instanceof File)) return jsonError("تصویر رسید پرداخت را انتخاب کنید.", 400);
+    if (!allowedTypes[receipt.type]) return jsonError("فرمت رسید پشتیبانی نمی‌شود؛ فقط JPG، PNG یا WEBP مجاز است.", 400);
+    if (receipt.size < 1 || receipt.size > RECEIPT_MAX_BYTES) return jsonError("حجم رسید باید بیشتر از صفر و حداکثر ۵ مگابایت باشد.", 400);
+    if (!await hasValidImageSignature(receipt)) return jsonError("محتوای فایل با فرمت تصویر اعلام‌شده مطابقت ندارد.", 400);
 
-    const normalizedItems = cartItems
-      .map((item) => ({
-        id: item.id,
-        quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
-      }))
-      .filter((item) => item.quantity > 0);
-
-    if (!(receipt instanceof File)) {
-      return NextResponse.json(
-        { error: "تصویر رسید پرداخت الزامی است." },
-        { status: 400 }
-      );
-    }
-
-    if (!allowedTypes[receipt.type]) {
-      return NextResponse.json(
-        { error: "فقط فرمت‌های JPG، PNG یا WEBP پذیرفته می‌شود." },
-        { status: 400 }
-      );
-    }
-
-    if (receipt.size < 1 || receipt.size > 5 * 1024 * 1024) {
-      return NextResponse.json(
-        { error: "حجم تصویر رسید باید کمتر از ۵ مگابایت باشد." },
-        { status: 400 }
-      );
-    }
-
-    const supabase = createClient(url, anonKey);
+    supabase = createSupabaseServiceClient();
+    const normalizedItems = [...quantities.values()];
     const ids = normalizedItems.map((item) => item.id);
-
     const { data: products, error: productsError } = await supabase
       .from("products")
       .select("id,name,price,category,slug,cover")
@@ -111,95 +160,84 @@ export async function POST(request: NextRequest) {
 
     if (productsError) {
       console.error("Supabase product validation failed:", productsError);
-      return NextResponse.json(
-        { error: "قیمت محصولات قابل بررسی نیست." },
-        { status: 503 }
-      );
+      return jsonError(`بررسی محصولات سبد خرید ناموفق بود: ${productsError.message}`, 503);
     }
 
-    const productMap = new Map(
-      (products || []).map((product) => [String(product.id), product])
-    );
+    const productMap = new Map((products || []).map((product) => [String(product.id), product]));
+    if (productMap.size !== normalizedItems.length) return jsonError("یک یا چند محصول سبد خرید دیگر در فروشگاه موجود نیست.", 400);
 
     let totalPrice = 0;
     const validatedItems = normalizedItems.map((item) => {
       const product = productMap.get(String(item.id));
       if (!product) throw new Error("محصولی در سبد خرید پیدا نشد.");
-
       const unitPrice = parsePrice(product.price);
-      if (!unitPrice || unitPrice < 0) throw new Error("قیمت محصول معتبر نیست.");
-
-      totalPrice += unitPrice * item.quantity;
+      if (!unitPrice || unitPrice < 0) throw new Error(`قیمت محصول «${product.name}» معتبر نیست. با پشتیبانی فروشگاه تماس بگیرید.`);
+      const itemTotal = unitPrice * item.quantity;
+      totalPrice += itemTotal;
       return {
         id: product.id,
         name: product.name,
         price: unitPrice,
         quantity: item.quantity,
-        total: unitPrice * item.quantity,
+        total: itemTotal,
         category: product.category,
         slug: product.slug,
         cover: product.cover,
       };
     });
 
-    const extension = allowedTypes[receipt.type];
-    const receiptPath = `receipts/${randomUUID()}.${extension}`;
-    const receiptBuffer = Buffer.from(await receipt.arrayBuffer());
-
-    const { error: uploadError } = await supabase.storage
-      .from("payment-receipts")
-      .upload(receiptPath, receiptBuffer, {
-        contentType: receipt.type,
-        upsert: false,
-      });
+    const uploadedPath = `receipts/${randomUUID()}.${allowedTypes[receipt.type]}`;
+    const receiptBuffer = new Uint8Array(await receipt.arrayBuffer());
+    const { error: uploadError } = await supabase.storage.from(RECEIPT_BUCKET).upload(uploadedPath, receiptBuffer, {
+      contentType: receipt.type,
+      cacheControl: "3600",
+      upsert: false,
+    });
 
     if (uploadError) {
       console.error("Receipt upload failed:", uploadError);
-      return NextResponse.json(
-        { error: "بارگذاری رسید ناموفق بود. دسترسی Storage را بررسی کنید." },
-        { status: 503 }
-      );
+      const errorMessage = uploadError.message.toLowerCase();
+      if (errorMessage.includes("bucket not found")) return jsonError("باکت خصوصی payment-receipts در Supabase پیدا نشد.", 503);
+      if (errorMessage.includes("payload too large") || errorMessage.includes("file size")) return jsonError("حجم رسید از محدودیت باکت Supabase بیشتر است.", 413);
+      if (errorMessage.includes("invalid api key") || errorMessage.includes("jwt")) return jsonError("کلید دسترسی سرور Supabase معتبر نیست؛ SUPABASE_SERVICE_ROLE_KEY را بررسی کنید.", 503);
+      return jsonError(`آپلود رسید انجام نشد: ${uploadError.message}`, 503);
     }
+    receiptPath = uploadedPath;
 
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        customer_name: customerName,
-        phone,
-        province,
-        city,
-        address,
-        postal_code: postalCode,
-        items: validatedItems,
-        receipt_path: receiptPath,
-        status: "pending",
-      })
-      .select("id,created_at,status")
-      .single();
+    const { data: order, error: orderError } = await supabase.from("orders").insert({
+      customer_name: customerName,
+      phone,
+      province,
+      city,
+      address,
+      postal_code: postalCode,
+      items: validatedItems,
+      receipt_path: uploadedPath,
+      status: "pending",
+    }).select("id,created_at,status").single();
 
     if (orderError) {
       console.error("Order insert failed:", orderError);
-      await supabase.storage.from("payment-receipts").remove([receiptPath]);
-      return NextResponse.json(
-        { error: "ثبت سفارش ناموفق بود. ساختار جدول یا دسترسی RLS را بررسی کنید." },
-        { status: 503 }
-      );
+      const { error: cleanupError } = await supabase.storage.from(RECEIPT_BUCKET).remove([uploadedPath]);
+      if (cleanupError) console.error("Receipt cleanup after failed order insert failed:", cleanupError);
+      receiptPath = null;
+      return jsonError(`رسید آپلود شد اما ثبت سفارش ناموفق بود: ${orderError.message}`, 503);
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        orderId: order.id,
-        status: order.status,
-        totalPrice,
-      },
-      { status: 201 }
-    );
+    return NextResponse.json({ success: true, orderId: order.id, status: order.status, totalPrice }, { status: 201 });
   } catch (error) {
-    console.error("Checkout validation failed:", error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "خطای نامشخص در ثبت سفارش." },
-      { status: 400 }
-    );
+    console.error("Checkout order creation failed:", error);
+    if (receiptPath && supabase) {
+      const { error: cleanupError } = await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+      if (cleanupError) console.error("Receipt cleanup after failed order creation failed:", cleanupError);
+    }
+    const message = error instanceof Error ? error.message : "خطای نامشخص هنگام ثبت سفارش.";
+    if (message.includes("تنظیمات سمت سرور") || message.includes("SUPABASE_SERVICE_ROLE_KEY")) {
+      return jsonError(message, 500);
+    }
+    if (message.startsWith("قیمت محصول") || message === "محصولی در سبد خرید پیدا نشد.") {
+      return jsonError(message, 400);
+    }
+    return jsonError("ارتباط با Supabase هنگام ثبت سفارش ناموفق شد. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.", 503);
   }
 }

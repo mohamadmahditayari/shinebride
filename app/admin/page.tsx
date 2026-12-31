@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Package, Plus, ShoppingBag, Tags } from "lucide-react";
@@ -198,26 +198,33 @@ export default function AdminPage() {
      LOAD DATA
   ===================================================== */
 
+  const loadOrderSummary = useCallback(async () => {
+    if (!session?.access_token) {
+      setOrders([]);
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/orders", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "دریافت سفارش‌ها ناموفق بود.");
+      setOrders((result.orders || []) as OrderSummary[]);
+    } catch (error) {
+      console.error("Order summary load failed:", error);
+      setOrders([]);
+    }
+  }, [session?.access_token]);
+
   useEffect(() => {
     if (!session) return;
 
     loadCategories();
     loadProducts();
-    loadOrderSummary();
-  }, [session]);
-
-  async function loadOrderSummary() {
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id, created_at, status")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      setOrders([]);
-      return;
-    }
-    setOrders((data || []) as OrderSummary[]);
-  }
+    void loadOrderSummary();
+  }, [session, loadOrderSummary]);
 
   function navigate(section: AdminSection, nextCategory = "") {
     setActiveSection(section);

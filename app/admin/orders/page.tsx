@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
@@ -58,10 +58,6 @@ export default function AdminOrdersPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (session) loadOrders();
-  }, [session]);
-
   async function handleLogin() {
     setMessage("");
     const { error } = await supabase.auth.signInWithPassword({
@@ -72,21 +68,29 @@ export default function AdminOrdersPage() {
     if (error) setMessage("ایمیل یا رمز عبور اشتباه است.");
   }
 
-  async function loadOrders() {
+  const loadOrders = useCallback(async () => {
     setMessage("");
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      setMessage("نمایش سفارش‌ها در دسترسی فعلی ممکن نیست. سیاست RLS جدول orders را بررسی کنید.");
+    const accessToken = session?.access_token;
+    if (!accessToken) {
+      setMessage("نشست ادمین منقضی شده است؛ دوباره وارد شوید.");
       setOrders([]);
       return;
     }
 
-    setOrders((data || []) as Order[]);
-  }
+    try {
+      const response = await fetch("/api/orders", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "دریافت سفارش‌ها ناموفق بود.");
+      setOrders((result.orders || []) as Order[]);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "دریافت سفارش‌ها ناموفق بود.");
+      setOrders([]);
+    }
+  }, [session?.access_token]);
+
+  useEffect(() => {
+    if (session) void loadOrders();
+  }, [session, loadOrders]);
 
   async function openReceipt(receiptPath?: string) {
     if (!receiptPath) {
@@ -94,32 +98,52 @@ export default function AdminOrdersPage() {
       return;
     }
 
-    const { data, error } = await supabase.storage
-      .from("payment-receipts")
-      .createSignedUrl(receiptPath, 300);
-
-    if (error || !data?.signedUrl) {
-      setMessage("دریافت لینک امن رسید ممکن نیست. سیاست Storage را بررسی کنید.");
+    const accessToken = session?.access_token;
+    if (!accessToken) {
+      setMessage("نشست ادمین منقضی شده است؛ دوباره وارد شوید.");
       return;
     }
 
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    const receiptWindow = window.open("about:blank", "_blank");
+    if (receiptWindow) receiptWindow.opener = null;
+
+    try {
+      const response = await fetch("/api/orders/receipt", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ receiptPath }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.signedUrl) throw new Error(result.error || "ساخت لینک امن رسید ناموفق بود.");
+      if (receiptWindow) receiptWindow.location.href = result.signedUrl;
+      else window.location.href = result.signedUrl;
+    } catch (error) {
+      receiptWindow?.close();
+      setMessage(error instanceof Error ? error.message : "دریافت لینک امن رسید ناموفق بود.");
+    }
   }
 
   async function updateStatus(id: string | number, status: OrderFilter) {
     if (status === "all") return;
-    const { error } = await supabase
-      .from("orders")
-      .update({ status })
-      .eq("id", id);
-
-    if (error) {
-      setMessage("تغییر وضعیت ممکن نیست. سیاست RLS یا مجوز ادمین را بررسی کنید.");
+    const accessToken = session?.access_token;
+    if (!accessToken) {
+      setMessage("نشست ادمین منقضی شده است؛ دوباره وارد شوید.");
       return;
     }
 
-    setMessage(status === "approved" ? "سفارش تأیید شد." : status === "rejected" ? "سفارش رد شد." : "سفارش به حالت در انتظار بررسی بازگشت.");
-    await loadOrders();
+    try {
+      const response = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "تغییر وضعیت سفارش ناموفق بود.");
+      setMessage(status === "approved" ? "سفارش تأیید شد." : status === "rejected" ? "سفارش رد شد." : "سفارش به حالت در انتظار بررسی بازگشت.");
+      await loadOrders();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تغییر وضعیت سفارش ناموفق بود.");
+    }
   }
 
   async function logout() {

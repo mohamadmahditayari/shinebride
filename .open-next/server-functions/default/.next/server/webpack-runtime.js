@@ -5,6 +5,7 @@
        case 444: r(require("./chunks/444.js")); break;
        case 447: r(require("./chunks/447.js")); break;
        case 548: r(require("./chunks/548.js")); break;
+       case 580: r(require("./chunks/580.js")); break;
        case 768: r(require("./chunks/768.js")); break;
        case 837: r(require("./chunks/837.js")); break;
        case 311: e[o] = 1; break;

@@ -1,30 +1,6 @@
 {
   "version": 4,
   "routes": {
-    "/admin/orders": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "Next-Action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/admin/orders",
-      "dataRoute": "/admin/orders.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/checkout": {
       "experimentalBypassFor": [
         {
@@ -40,6 +16,30 @@
       "initialRevalidateSeconds": false,
       "srcRoute": "/checkout",
       "dataRoute": "/checkout.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/admin/orders": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "Next-Action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/admin/orders",
+      "dataRoute": "/admin/orders.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -101,8 +101,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "c822e6e9d30813327ac43d379c39155e",
-    "previewModeSigningKey": "47c10620455f8d235bbd302e22486e7083fd09e10faf8797fbfb2fb7057ce560",
-    "previewModeEncryptionKey": "56f6e25afc5d2d3687d45d491ff091b73b6f274561466123385663ee5360483a"
+    "previewModeId": "5673d4d05bbceb404cf7f80e09aa1b2e",
+    "previewModeSigningKey": "6976ec0f03dbb4bea7281fb4ab643202510e837554966f770a48a5b2580b249a",
+    "previewModeEncryptionKey": "045b05cdb9bfc3af2cddbb592806debf07d63e71b89404995291b0a2a0637a52"
   }
 }

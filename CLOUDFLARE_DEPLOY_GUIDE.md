@@ -52,6 +52,17 @@ compatibility_date = "2026-07-30"
 1. در تب **Settings** → **Environment variables** بروید
 2. اگر از `.env` استفاده می‌کنید، متغیرها را اینجا اضافه کنید
 
+### تنظیم امن ثبت سفارش و رسید خصوصی
+
+برای Worker/Pages Function این متغیرها را در تنظیمات محیط Production تعریف کنید:
+
+- `SUPABASE_URL`: آدرس پروژه Supabase.
+- `SUPABASE_ANON_KEY`: کلید anon/public برای اعتبارسنجی نشست Supabase ادمین.
+- `ADMIN_EMAILS`: ایمیل‌های مجاز پنل، با جداکننده کاما؛ برای نمونه `admin@example.com`.
+- `SUPABASE_SERVICE_ROLE_KEY`: کلید service role پروژه؛ فقط به‌صورت **Encrypted secret** در Cloudflare ذخیره شود و هرگز نام آن را با پیشوند `NEXT_PUBLIC_` نسازید.
+
+سه متغیر اول را در Cloudflare Worker Settings → Variables تعریف کنید؛ `SUPABASE_SERVICE_ROLE_KEY` را در بخش **Secrets** اضافه کنید. همین مقادیر را برای Preview محیط هم تنظیم کنید، اگر از آن استفاده می‌کنید. باکت `payment-receipts` باید Private بماند؛ endpointهای سرور با service role آپلود و سفارش را ثبت می‌کنند و برای ادمین لینک امضاشده و کوتاه‌عمر می‌سازند. هیچ policy یا SQL جدیدی لازم نیست.
+
 ---
 
 ## 🚀 اجرای Deploy

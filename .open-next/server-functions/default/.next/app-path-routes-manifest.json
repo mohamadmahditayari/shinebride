@@ -1,12 +1,13 @@
 {
   "/_not-found/page": "/_not-found",
+  "/api/orders/receipt/route": "/api/orders/receipt",
   "/api/orders/route": "/api/orders",
-  "/admin/orders/page": "/admin/orders",
   "/checkout/page": "/checkout",
+  "/admin/orders/page": "/admin/orders",
   "/admin/page": "/admin",
   "/cart/page": "/cart",
-  "/products/[category]/page": "/products/[category]",
   "/page": "/",
   "/products/[category]/[slug]/page": "/products/[category]/[slug]",
+  "/products/[category]/page": "/products/[category]",
   "/products/page": "/products"
 }
