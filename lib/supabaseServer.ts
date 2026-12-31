@@ -1,11 +1,58 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { NextRequest } from "next/server";
 
+type SupabaseServerEnvironment = {
+  url?: string;
+  serviceRoleKey?: string;
+  anonKey?: string;
+  adminEmails?: string;
+};
+
+const SERVER_ENV_KEYS = [
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "SUPABASE_ANON_KEY",
+  "ADMIN_EMAILS",
+] as const;
+
+export function getSupabaseServerEnvironment(): SupabaseServerEnvironment {
+  const runtimeEnv: Record<string, unknown> = (() => {
+    try {
+      return getCloudflareContext().env as unknown as Record<string, unknown>;
+    } catch {
+      // Outside a Cloudflare request (for example, plain Next.js local development),
+      // use process.env below.
+      return {};
+    }
+  })();
+
+  const envValues = Object.fromEntries(
+    SERVER_ENV_KEYS.map((key) => {
+      const runtimeValue = runtimeEnv[key];
+      const processValue = process.env[key];
+      const value = typeof runtimeValue === "string" && runtimeValue.length > 0
+        ? runtimeValue
+        : processValue;
+      return [key, value];
+    })
+  ) as Record<(typeof SERVER_ENV_KEYS)[number], string | undefined>;
+
+  return {
+    url: envValues.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+    serviceRoleKey: envValues.SUPABASE_SERVICE_ROLE_KEY,
+    anonKey:
+      envValues.SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON,
+    adminEmails: envValues.ADMIN_EMAILS,
+  };
+}
+
 export function createSupabaseServiceClient(): SupabaseClient {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { url, serviceRoleKey } = getSupabaseServerEnvironment();
 
   if (!url || !serviceRoleKey) {
     throw new Error("تنظیمات سمت سرور Supabase کامل نیست. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را بررسی کنید.");
@@ -19,9 +66,8 @@ export function createSupabaseServiceClient(): SupabaseClient {
 export async function authorizeAdmin(request: NextRequest): Promise<{ email: string } | null> {
   const authorization = request.headers.get("authorization");
   const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON;
-  const allowedAdminEmails = (process.env.ADMIN_EMAILS || "")
+  const { url, anonKey, adminEmails } = getSupabaseServerEnvironment();
+  const allowedAdminEmails = (adminEmails || "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);

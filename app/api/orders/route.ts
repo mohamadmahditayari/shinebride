@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { authorizeAdmin, createSupabaseServiceClient } from "@/lib/supabaseServer";
+import { authorizeAdmin, createSupabaseServiceClient, getSupabaseServerEnvironment } from "@/lib/supabaseServer";
 import { parseProductPrice } from "@/lib/price";
 
 export const runtime = "nodejs";
@@ -97,8 +97,8 @@ export async function POST(request: NextRequest) {
   let supabase: ReturnType<typeof createSupabaseServiceClient> | null = null;
 
   try {
-    const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (!url || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const { url, serviceRoleKey } = getSupabaseServerEnvironment();
+    if (!url || !serviceRoleKey) {
       return jsonError("اتصال امن به Supabase پیکربندی نشده است. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را در Cloudflare تنظیم کنید.", 500);
     }
 

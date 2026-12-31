@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+if (process.argv.includes("dev")) {
+  void initOpenNextCloudflareForDev();
+}
 
 const nextConfig: NextConfig = {
   images: {
