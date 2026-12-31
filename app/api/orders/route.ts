@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { authorizeAdmin, createSupabaseServiceClient } from "@/lib/supabaseServer";
+import { parseProductPrice } from "@/lib/price";
 
 export const runtime = "nodejs";
 
@@ -12,8 +13,10 @@ const allowedTypes: Record<string, string> = {
   "image/webp": "webp",
 };
 
-type CartRequestItem = { id: string | number; quantity: number };
+type CartRequestItem = { id?: string | number; slug?: string; quantity: number };
 type OrderStatus = "pending" | "approved" | "rejected";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ success: false, error: message }, { status });
@@ -35,14 +38,6 @@ async function hasValidImageSignature(file: File) {
   return false;
 }
 
-function parsePrice(value: unknown): number {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  if (typeof value !== "string") return 0;
-  const normalized = normalizeDigits(value.trim()).replace(/[^0-9.]/g, "");
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
 function getSupabaseConfigurationError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   if (message.includes("SUPABASE_SERVICE_ROLE_KEY") || message.includes("SUPABASE_URL")) return message;
@@ -59,7 +54,10 @@ export async function GET(request: NextRequest) {
       console.error("Admin order list failed:", error);
       return jsonError(`دریافت سفارش‌ها ناموفق بود: ${error.message}`, 503);
     }
-    return NextResponse.json({ success: true, orders: data || [] });
+    return NextResponse.json(
+      { success: true, orders: data || [] },
+      { headers: { "Cache-Control": "private, no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("Admin order list configuration failed:", error);
     return jsonError(getSupabaseConfigurationError(error), 500);
@@ -99,7 +97,7 @@ export async function POST(request: NextRequest) {
   let supabase: ReturnType<typeof createSupabaseServiceClient> | null = null;
 
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+    const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!url || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       return jsonError("اتصال امن به Supabase پیکربندی نشده است. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را در Cloudflare تنظیم کنید.", 500);
     }
@@ -132,17 +130,23 @@ export async function POST(request: NextRequest) {
     }
     if (cartItems.length === 0 || cartItems.length > 50) return jsonError("سبد خرید خالی است یا تعداد اقلام از حد مجاز بیشتر است.", 400);
 
-    const quantities = new Map<string, { id: string | number; quantity: number }>();
+    const quantities = new Map<string, { id?: string | number; slug: string; quantity: number; idIsUuid: boolean }>();
     for (const item of cartItems) {
-      if ((typeof item.id !== "string" && typeof item.id !== "number") || String(item.id).length > 128) {
-        return jsonError("شناسه یکی از محصولات معتبر نیست.", 400);
+      if (!item || typeof item !== "object") return jsonError("اطلاعات یکی از محصولات سبد خرید معتبر نیست.", 400);
+      const idIsValidType = typeof item.id === "string" || typeof item.id === "number";
+      const id = idIsValidType ? String(item.id).trim() : "";
+      const idIsUuid = UUID_PATTERN.test(id);
+      const slug = typeof item.slug === "string" ? item.slug.trim() : "";
+      if ((!idIsValidType || id.length > 128) && !slug) return jsonError("شناسه یکی از محصولات معتبر نیست.", 400);
+      if (!idIsUuid && !/^[a-zA-Z0-9_-]{1,128}$/.test(slug)) {
+        return jsonError("سبد خرید قدیمی یا نامعتبر است؛ محصولات را از فروشگاه دوباره به سبد اضافه کنید.", 400);
       }
       const quantity = Number(item.quantity);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return jsonError("تعداد یکی از محصولات معتبر نیست.", 400);
-      const key = String(item.id);
+      const key = idIsUuid ? `id:${id}` : `slug:${slug}`;
       const combinedQuantity = (quantities.get(key)?.quantity || 0) + quantity;
       if (combinedQuantity > 99) return jsonError("تعداد یکی از محصولات از حد مجاز بیشتر است.", 400);
-      quantities.set(key, { id: item.id, quantity: combinedQuantity });
+      quantities.set(key, { id: idIsUuid ? id : item.id, slug, quantity: combinedQuantity, idIsUuid });
     }
 
     if (!(receipt instanceof File)) return jsonError("تصویر رسید پرداخت را انتخاب کنید.", 400);
@@ -152,25 +156,48 @@ export async function POST(request: NextRequest) {
 
     supabase = createSupabaseServiceClient();
     const normalizedItems = [...quantities.values()];
-    const ids = normalizedItems.map((item) => item.id);
-    const { data: products, error: productsError } = await supabase
-      .from("products")
-      .select("id,name,price,category,slug,cover")
-      .in("id", ids);
+    const ids = normalizedItems.filter((item) => item.idIsUuid).map((item) => String(item.id));
+    const slugs = normalizedItems.filter((item) => !item.idIsUuid).map((item) => item.slug);
+    const products = [];
 
-    if (productsError) {
-      console.error("Supabase product validation failed:", productsError);
-      return jsonError(`بررسی محصولات سبد خرید ناموفق بود: ${productsError.message}`, 503);
+    if (ids.length > 0) {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,name,price,category,slug,cover")
+        .in("id", ids);
+      if (error) {
+        console.error("Supabase product validation by ID failed:", error);
+        return jsonError(`بررسی محصولات سبد خرید ناموفق بود: ${error.message}`, 503);
+      }
+      products.push(...(data || []));
     }
 
-    const productMap = new Map((products || []).map((product) => [String(product.id), product]));
-    if (productMap.size !== normalizedItems.length) return jsonError("یک یا چند محصول سبد خرید دیگر در فروشگاه موجود نیست.", 400);
+    if (slugs.length > 0) {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,name,price,category,slug,cover")
+        .in("slug", slugs);
+      if (error) {
+        console.error("Supabase product validation by slug failed:", error);
+        return jsonError(`بررسی محصولات سبد خرید ناموفق بود: ${error.message}`, 503);
+      }
+      products.push(...(data || []));
+    }
+
+    const productMap = new Map(products.map((product) => [String(product.id), product]));
+    const productsBySlug = new Map(products.map((product) => [String(product.slug), product]));
+    const resolvedItems = normalizedItems.map((item) => ({
+      item,
+      product: item.idIsUuid ? productMap.get(String(item.id)) : productsBySlug.get(item.slug),
+    }));
+    if (resolvedItems.some(({ product }) => !product)) {
+      return jsonError("یک یا چند محصول سبد خرید در فروشگاه ثبت نیست یا دیگر موجود نیست؛ سبد را تازه‌سازی کنید.", 400);
+    }
 
     let totalPrice = 0;
-    const validatedItems = normalizedItems.map((item) => {
-      const product = productMap.get(String(item.id));
+    const validatedItems = resolvedItems.map(({ item, product }) => {
       if (!product) throw new Error("محصولی در سبد خرید پیدا نشد.");
-      const unitPrice = parsePrice(product.price);
+      const unitPrice = parseProductPrice(product.price);
       if (!unitPrice || unitPrice < 0) throw new Error(`قیمت محصول «${product.name}» معتبر نیست. با پشتیبانی فروشگاه تماس بگیرید.`);
       const itemTotal = unitPrice * item.quantity;
       totalPrice += itemTotal;
@@ -212,6 +239,7 @@ export async function POST(request: NextRequest) {
       address,
       postal_code: postalCode,
       items: validatedItems,
+      subtotal: totalPrice,
       receipt_path: uploadedPath,
       status: "pending",
     }).select("id,created_at,status").single();

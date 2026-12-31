@@ -1,6 +1,30 @@
 {
   "version": 4,
   "routes": {
+    "/cart": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "Next-Action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/cart",
+      "dataRoute": "/cart.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/checkout": {
       "experimentalBypassFor": [
         {
@@ -72,37 +96,13 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
-    },
-    "/cart": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "Next-Action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/cart",
-      "dataRoute": "/cart.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "5673d4d05bbceb404cf7f80e09aa1b2e",
-    "previewModeSigningKey": "6976ec0f03dbb4bea7281fb4ab643202510e837554966f770a48a5b2580b249a",
-    "previewModeEncryptionKey": "045b05cdb9bfc3af2cddbb592806debf07d63e71b89404995291b0a2a0637a52"
+    "previewModeId": "1e701722eb7428310be8dc77abd65dab",
+    "previewModeSigningKey": "dd83522d95398a02a2e6aecc21059ac61a0b14cfd1a2635037b6ddd4306f1e96",
+    "previewModeEncryptionKey": "4a6e19c2aa804981859037ebd467ef26e56afc869462818cff2fadebbcec823c"
   }
 }

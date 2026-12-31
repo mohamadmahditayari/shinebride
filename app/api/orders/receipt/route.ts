@@ -43,7 +43,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: `ساخت لینک امن رسید ناموفق بود: ${error?.message || "لینکی بازنگشت"}` }, { status: 503 });
     }
 
-    return NextResponse.json({ success: true, signedUrl: data.signedUrl });
+    return NextResponse.json(
+      { success: true, signedUrl: data.signedUrl },
+      { headers: { "Cache-Control": "private, no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("Private receipt access failed:", error);
     const message = error instanceof Error ? error.message : "خطای نامشخص";

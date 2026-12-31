@@ -1,7 +1,9 @@
 import ProductSlider from "@/components/ProductSlider";
 import { getProductsByCategory, fallbackProductsByCategory } from "@/lib/products";
 
-function getProductCover(product: any) {
+type EsfandProduct = { cover: string; slug: string };
+
+function getProductCover(product: EsfandProduct) {
   // If product has a valid cover from Supabase, use it
   if (product.cover && !product.cover.includes("logo.png")) {
     return product.cover;

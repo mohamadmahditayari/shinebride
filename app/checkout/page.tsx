@@ -63,16 +63,16 @@ export default function CheckoutPage() {
     try {
       const form = event.currentTarget;
       const formData = new FormData(form);
-      formData.set("items", JSON.stringify(cart.map((item) => ({ id: item.id, quantity: item.quantity }))));
+      formData.set("items", JSON.stringify(cart.map((item) => ({ id: item.id, slug: item.slug, quantity: item.quantity }))));
 
       const response = await fetch("/api/orders", {
         method: "POST",
         body: formData,
       });
 
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "ثبت سفارش ناموفق بود.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.error || `ثبت سفارش ناموفق بود (خطای ${response.status}). لطفاً دوباره تلاش کنید.`);
       }
 
       clearCart();

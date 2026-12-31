@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import AnimatedProductGrid from "@/components/AnimatedProductGrid";
 import BackButton from "@/components/BackButton";
 import { getProductsByCategory } from "@/lib/products";

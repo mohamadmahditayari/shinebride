@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 const melons = [
   { left: "5%", size: 22, duration: 12, delay: -1, drift: 26 },
   { left: "12%", size: 28, duration: 15, delay: -4, drift: -18 },
@@ -27,8 +29,8 @@ export default function FallingWatermelons() {
             animationDelay: `${melon.delay}s`,
             animationDuration: `${melon.duration}s`,
             fontSize: `${melon.size}px`,
-            ["--drift" as any]: `${melon.drift}px`,
-          }}
+            "--drift": `${melon.drift}px`,
+          } as CSSProperties}
         >
           🍉
         </span>

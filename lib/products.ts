@@ -217,7 +217,7 @@ export async function getProductsByCategory(category: string) {
       );
     }
 
-    console.error("Supabase category products query returned no rows:", cleanCategory);
+    // An empty category is a normal result; use the local fallback catalog without logging it as an error.
     return (fallbackProductsByCategory[cleanCategory] || []).map((p) => ({
       ...p,
       category: cleanCategory,

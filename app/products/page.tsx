@@ -7,6 +7,13 @@ import { getCategories, searchProducts } from "@/lib/products";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+type Category = {
+  id: string | number;
+  name: string;
+  slug?: string | null;
+  image?: string | null;
+};
+
 type Props = {
   searchParams?: Promise<{ q?: string }>;
 };
@@ -15,8 +22,8 @@ export default async function ProductsPage({ searchParams }: Props) {
   const q = (await searchParams)?.q?.trim() || "";
   const categories = await getCategories();
 
-  const getCategoryImage = (cat: any) => normalizeImageSrc(cat.image || `/images/${cat.slug}/${cat.slug}.jpg`);
-  const getCategoryName = (cat: any) => cat.name || "دستهبندی";
+  const getCategoryImage = (cat: Category) => normalizeImageSrc(cat.image || `/images/${cat.slug}/${cat.slug}.jpg`);
+  const getCategoryName = (cat: Category) => cat.name || "دستهبندی";
   const searchResults = q ? await searchProducts(q) : [];
 
   return (

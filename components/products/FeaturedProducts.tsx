@@ -3,7 +3,14 @@ import { normalizeImageSrc } from "@/lib/image";
 import OptimizedImage from "@/components/OptimizedImage";
 import { getCategories } from "@/lib/products";
 
-function getCategoryImage(category: any) {
+type Category = {
+  slug?: string | null;
+  link?: string | null;
+  name: string;
+  image?: string | null;
+};
+
+function getCategoryImage(category: Category) {
   const slug = String(category.slug || category.link || category.name || "").trim().toLowerCase();
 
   const categoryImages: Record<string, string> = {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import OptimizedImage from "@/components/OptimizedImage";
 import SearchBar from "@/components/SearchBar";
 import FeaturedProducts from "@/components/products/FeaturedProducts";
@@ -55,13 +56,13 @@ export default async function Home() {
               <span className="text-xs font-medium text-[var(--shine-gray-soft)] sm:text-sm">جستجوی سریع محصولات</span>
             </div>
             <div className="flex w-full max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-              <a
+              <Link
                 href="/products"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--shine-gold)] px-8 py-4 text-sm text-[var(--shine-white-warm)] shadow-[0_12px_28px_rgba(198,166,107,0.25)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(198,166,107,0.35)] hover:bg-[var(--shine-gold-light)]"
               >
                 مشاهده محصولات
                 <span>←</span>
-              </a>
+              </Link>
               <a
                 href="#contact"
                 className="inline-flex items-center justify-center rounded-full border border-[var(--shine-gold)]/40 bg-[var(--shine-ivory-light)] px-8 py-4 text-sm text-[var(--shine-brown-dark)] backdrop-blur-sm transition hover:bg-[var(--shine-gold)]/10"

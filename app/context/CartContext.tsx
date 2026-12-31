@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { parseProductPrice } from "@/lib/price";
 
 export type CartItem = {
   id: string | number;
@@ -56,7 +57,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
-  const totalPrice = cart.reduce((s, i) => s + (parseFloat(i.price.replace(/[^0-9.]/g, "")) || 0) * i.quantity, 0);
+  const totalPrice = cart.reduce((sum, item) => sum + parseProductPrice(item.price) * item.quantity, 0);
 
   return (
     <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQty, clearCart, totalItems, totalPrice }}>

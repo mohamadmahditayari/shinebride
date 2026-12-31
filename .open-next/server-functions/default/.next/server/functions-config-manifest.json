@@ -1,7 +1,7 @@
 {
   "version": 1,
   "functions": {
-    "/api/orders/receipt": {},
-    "/api/orders": {}
+    "/api/orders": {},
+    "/api/orders/receipt": {}
   }
 }
