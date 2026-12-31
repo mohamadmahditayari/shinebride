@@ -13,6 +13,8 @@ type OrderItem = {
   total?: number;
 };
 
+type OrderFilter = "all" | "pending" | "approved" | "rejected";
+
 type Order = {
   id: string | number;
   created_at?: string;
@@ -34,6 +36,7 @@ export default function AdminOrdersPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [filter, setFilter] = useState<OrderFilter>("all");
 
   useEffect(() => {
     let mounted = true;
@@ -103,7 +106,8 @@ export default function AdminOrdersPage() {
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
-  async function updateStatus(id: string | number, status: "approved" | "rejected") {
+  async function updateStatus(id: string | number, status: OrderFilter) {
+    if (status === "all") return;
     const { error } = await supabase
       .from("orders")
       .update({ status })
@@ -114,7 +118,7 @@ export default function AdminOrdersPage() {
       return;
     }
 
-    setMessage(status === "approved" ? "سفارش تأیید شد." : "سفارش رد شد.");
+    setMessage(status === "approved" ? "سفارش تأیید شد." : status === "rejected" ? "سفارش رد شد." : "سفارش به حالت در انتظار بررسی بازگشت.");
     await loadOrders();
   }
 
@@ -133,13 +137,15 @@ export default function AdminOrdersPage() {
     }).format(date);
   }
 
+  const visibleOrders = orders.filter((order) => filter === "all" || (order.status || "pending") === filter);
+
   if (loading) {
     return <main dir="rtl" className="min-h-screen bg-[var(--shine-ivory)] p-8 text-center">در حال بررسی ورود...</main>;
   }
 
   if (!session) {
     return (
-      <main dir="rtl" className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-6">
+      <main dir="rtl" className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(198,166,107,0.16),_transparent_35%),linear-gradient(145deg,#faf8f2_0%,#efe5cf_100%)] p-6">
         <div className="w-full max-w-md rounded-3xl bg-white/90 p-8 shadow-[0_18px_40px_rgba(36,8,17,0.2)]">
           <h1 className="text-center text-3xl font-bold">ورود ادمین</h1>
           {message && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
@@ -156,30 +162,39 @@ export default function AdminOrdersPage() {
 
   return (
     <main dir="rtl" className="min-h-screen bg-[var(--shine-ivory)] p-4 md:p-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-8 flex flex-col gap-4 rounded-3xl border border-[var(--shine-gold)]/15 bg-white p-5 md:flex-row md:items-center md:justify-between">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-6 flex flex-col gap-4 rounded-2xl border border-[#eee6d8] bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs tracking-[3px] text-[var(--shine-gold)]">SHINEBRIDE</p>
+            <p className="text-xs font-bold tracking-[3px] text-[var(--shine-gold)]">SHINEBRIDE · مدیریت فروشگاه</p>
             <h1 className="mt-2 text-2xl font-bold md:text-3xl">سفارش‌ها و رسیدهای پرداخت</h1>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/admin" className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">مدیریت محصولات</Link>
+            <Link href="/admin" className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">داشبورد مدیریت</Link>
             <button type="button" onClick={loadOrders} className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">بروزرسانی</button>
-            <button type="button" onClick={logout} className="rounded-xl bg-gray-800 px-5 py-3 text-sm font-bold text-white">خروج</button>
+            <button type="button" onClick={logout} className="rounded-xl bg-[#51483e] px-5 py-3 text-sm font-bold text-white">خروج</button>
           </div>
         </header>
 
         {message && <p className="mb-5 rounded-2xl border border-[var(--shine-gold)]/20 bg-white p-4 text-sm">{message}</p>}
 
-        {orders.length === 0 ? (
+        <section className="mb-5 flex flex-wrap gap-2 rounded-2xl border border-[#eee6d8] bg-white p-3">
+          {(["all", "pending", "approved", "rejected"] as OrderFilter[]).map((value) => {
+            const labels: Record<OrderFilter, string> = { all: "همه سفارش‌ها", pending: "در انتظار بررسی", approved: "تأییدشده", rejected: "ردشده" };
+            const count = orders.filter((order) => value === "all" ? true : (order.status || "pending") === value).length;
+            return <button key={value} onClick={() => setFilter(value)} className={`rounded-xl px-4 py-2 text-sm font-bold ${filter === value ? "bg-[#f4eddf] text-[#8a6d36]" : "text-[#81786c] hover:bg-[#faf8f3]"}`}>{labels[value]} <span className="mr-1 text-xs">{count.toLocaleString("fa-IR")}</span></button>;
+          })}
+        </section>
+
+        {visibleOrders.length === 0 ? (
           <section className="rounded-3xl border border-dashed border-[var(--shine-gold)]/30 bg-white p-10 text-center text-gray-500">
-            سفارش یا رسیدی برای نمایش وجود ندارد.
+            {orders.length === 0 ? "سفارشی برای نمایش وجود ندارد." : "سفارشی در این وضعیت پیدا نشد."}
           </section>
         ) : (
           <section className="space-y-5">
-            {orders.map((order) => {
+            {visibleOrders.map((order) => {
               const status = order.status || "pending";
               const statusLabel = status === "approved" ? "تأیید شده" : status === "rejected" ? "رد شده" : "در انتظار بررسی";
+              const orderTotal = (order.items || []).reduce((sum, item) => sum + (typeof item.total === "number" ? item.total : (typeof item.price === "number" ? item.price * (item.quantity || 1) : 0)), 0);
 
               return (
                 <article key={String(order.id)} className="rounded-3xl border border-[var(--shine-gold)]/15 bg-white p-5 shadow-sm md:p-6">
@@ -211,11 +226,23 @@ export default function AdminOrdersPage() {
                         ))}
                         {(!order.items || order.items.length === 0) && <p className="text-sm text-gray-400">اطلاعات محصول ثبت نشده است.</p>}
                       </div>
+                      <div className="mt-4 flex items-center justify-between rounded-xl bg-[#f8f5ed] p-3 text-sm">
+                        <span className="font-bold text-[#746e63]">مبلغ سفارش</span>
+                        <bdi className="font-black text-[#9b793e]">{orderTotal.toLocaleString("fa-IR")} تومان</bdi>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 border-t border-[var(--shine-gold)]/10 pt-4 md:flex-row">
+                  <div className="flex flex-col gap-3 border-t border-[var(--shine-gold)]/10 pt-4 md:flex-row md:items-center">
                     <button type="button" onClick={() => openReceipt(order.receipt_path)} className="rounded-xl border border-[var(--shine-gold)] px-5 py-3 text-sm font-bold">مشاهده رسید امن</button>
+                    <label className="flex items-center gap-2 rounded-xl bg-[#faf8f3] px-4 py-2 text-sm font-bold">
+                      تغییر وضعیت
+                      <select value={status} onChange={(event) => updateStatus(order.id, event.target.value as OrderFilter)} className="rounded-lg border border-[#e7ddc9] bg-white px-3 py-2">
+                        <option value="pending">در انتظار بررسی</option>
+                        <option value="approved">تأیید شده</option>
+                        <option value="rejected">رد شده</option>
+                      </select>
+                    </label>
                     {status === "pending" && (
                       <>
                         <button type="button" onClick={() => updateStatus(order.id, "approved")} className="rounded-xl bg-green-700 px-5 py-3 text-sm font-bold text-white">تأیید پرداخت</button>

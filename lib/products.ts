@@ -1,5 +1,16 @@
 import { supabase } from "./supabase";
 
+type ProductRecord = {
+  id: string | number;
+  name: string;
+  price: string;
+  description: string;
+  cover: string;
+  slug: string;
+  images: string[];
+  category: string;
+};
+
 // Fallback data for when Supabase is not available
 export const fallbackCategories = [
   { id: 0, name: "اسپند دود کن", slug: "esfand", image: "/images/esfand/esfand.jpg" },
@@ -12,32 +23,32 @@ export const fallbackCategories = [
 
 const HIDDEN_CATEGORY_SLUGS = new Set<string>([]);
 
-export const fallbackProductsByCategory: Record<string, Array<any>> = {
+export const fallbackProductsByCategory: Record<string, ProductRecord[]> = {
   esfand: [
-    { id: 1, name: "اسپند دود کن اقتصادی", price: "1.550", cover: "/images/esfand/esfand.jpg", slug: "em", description: "اسپند دود کن کلاسیک با طراحی شیک و مناسب برای هدیه", images: ["/images/esfand/em/1.jpg"] },
+    { id: 1, name: "اسپند دود کن اقتصادی", price: "1.550", cover: "/images/esfand/esfand.jpg", slug: "em", description: "اسپند دود کن کلاسیک با طراحی شیک و مناسب برای هدیه", images: ["/images/esfand/em/1.jpg"], category: "esfand" },
   ],
   baleh: [
-    { id: 4, name: "ست بله برون کلاسیک", price: "3.200", cover: "/images/baleh/darbay/1.jpg", slug: "baleh-classic", description: "تکمیل کننده‌ی زیبایی و هویت خاص", images: ["/images/baleh/darbay/1.jpg"] },
+    { id: 4, name: "ست بله برون کلاسیک", price: "3.200", cover: "/images/baleh/darbay/1.jpg", slug: "baleh-classic", description: "تکمیل کننده‌ی زیبایی و هویت خاص", images: ["/images/baleh/darbay/1.jpg"], category: "baleh" },
   ],
   gift: [
-    { id: 5, name: "گیفت دسته‌دار", price: "1.250", cover: "/images/gift/daste/1.jpeg", slug: "daste", description: "پک هدیه با طراحی خاص و مناسب برای مناسبت‌ها", images: ["/images/gift/daste/1.jpeg"] },
-    { id: 6, name: "گیفت موتور", price: "2.100", cover: "/images/gift/motor/1.jpeg", slug: "motor", description: "هدیه ویژه با جزئیات ظریف", images: ["/images/gift/motor/1.jpeg"] },
-    { id: 7, name: "گیفت شاخی", price: "1.800", cover: "/images/gift/shakhe/1.jpeg", slug: "shakhe", description: "تنوع بالا و طراحی امروزی", images: ["/images/gift/shakhe/1.jpeg"] },
-    { id: 8, name: "گیفت مینی", price: "950", cover: "/images/gift/mini/1.jpg", slug: "mini", description: "نسخه‌ی فشرده و جذاب برای هدیه‌های کوچک", images: ["/images/gift/mini/1.jpg"] },
+    { id: 5, name: "گیفت دسته‌دار", price: "1.250", cover: "/images/gift/daste/1.jpeg", slug: "daste", description: "پک هدیه با طراحی خاص و مناسب برای مناسبت‌ها", images: ["/images/gift/daste/1.jpeg"], category: "gift" },
+    { id: 6, name: "گیفت موتور", price: "2.100", cover: "/images/gift/motor/1.jpeg", slug: "motor", description: "هدیه ویژه با جزئیات ظریف", images: ["/images/gift/motor/1.jpeg"], category: "gift" },
+    { id: 7, name: "گیفت شاخی", price: "1.800", cover: "/images/gift/shakhe/1.jpeg", slug: "shakhe", description: "تنوع بالا و طراحی امروزی", images: ["/images/gift/shakhe/1.jpeg"], category: "gift" },
+    { id: 8, name: "گیفت مینی", price: "950", cover: "/images/gift/mini/1.jpg", slug: "mini", description: "نسخه‌ی فشرده و جذاب برای هدیه‌های کوچک", images: ["/images/gift/mini/1.jpg"], category: "gift" },
   ],
   car: [
-    { id: 9, name: "گیفت ماشین", price: "1.500", cover: "/images/car/car.jpg", slug: "car-gift", description: "هدیه‌ی مناسب برای ماشین و سفر", images: ["/images/car/car.jpg"] },
+    { id: 9, name: "گیفت ماشین", price: "1.500", cover: "/images/car/car.jpg", slug: "car-gift", description: "هدیه‌ی مناسب برای ماشین و سفر", images: ["/images/car/car.jpg"], category: "car" },
   ],
   plexi: [
-    { id: 10, name: "پلکسی لوکس", price: "2.700", cover: "/images/plexi/plexi.jpg", slug: "plexi-lux", description: "پارچه و طراحی شاخص برای دکور و مناسبت", images: ["/images/plexi/plexi.jpg"] },
+    { id: 10, name: "پلکسی لوکس", price: "2.700", cover: "/images/plexi/plexi.jpg", slug: "plexi-lux", description: "پارچه و طراحی شاخص برای دکور و مناسبت", images: ["/images/plexi/plexi.jpg"], category: "plexi" },
   ],
   abajour: [
-    { id: 11, name: "آباژور خاص", price: "3.600", cover: "/images/abajour/abajour.jpg", slug: "abajour-lux", description: "آباژور شیک و خاص برای فضاهای خاص", images: ["/images/abajour/abajour.jpg"] },
+    { id: 11, name: "آباژور خاص", price: "3.600", cover: "/images/abajour/abajour.jpg", slug: "abajour-lux", description: "آباژور شیک و خاص برای فضاهای خاص", images: ["/images/abajour/abajour.jpg"], category: "abajour" },
   ],
 };
 
 // All products in a flat array for individual product pages
-export const fallbackProducts: Array<any> = [
+export const fallbackProducts: ProductRecord[] = [
   ...fallbackProductsByCategory.esfand.map(p => ({ ...p, category: "esfand" })),
   ...fallbackProductsByCategory.baleh.map(p => ({ ...p, category: "baleh" })),
   ...fallbackProductsByCategory.gift.map(p => ({ ...p, category: "gift" })),
@@ -167,7 +178,7 @@ function getDefaultProductCover(category: string, slug: string): string {
 }
 
 // Normalize product data to ensure valid cover and images
-function normalizeProduct(product: any): any {
+function normalizeProduct(product: ProductRecord): ProductRecord {
   const normalized = { ...product };
   
   if (!normalized.cover || normalized.cover.includes("logo.png") || !normalized.cover.trim()) {
@@ -223,49 +234,87 @@ export async function getProductsByCategory(category: string) {
   }
 }
 
-export async function searchProducts(searchTerm: string) {
-  const query = searchTerm.trim();
+type SearchProduct = {
+  id: string | number;
+  name: string;
+  category: string;
+  slug: string;
+  cover: string;
+  price: string;
+  description?: string;
+};
 
-  if (!query) {
-    return [];
+let searchCatalogCache: { loadedAt: number; products: SearchProduct[] } | null = null;
+let searchCatalogRequest: Promise<SearchProduct[]> | null = null;
+
+function normalizeSearchText(value: unknown) {
+  return String(value || "")
+    .normalize("NFKC")
+    .toLocaleLowerCase("fa-IR")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200c\u200f]/g, " ")
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function getSearchCatalog(): Promise<SearchProduct[]> {
+  if (searchCatalogCache && Date.now() - searchCatalogCache.loadedAt < 15_000) {
+    return searchCatalogCache.products;
   }
+  if (searchCatalogRequest) return searchCatalogRequest;
 
-  const normalized = query.toLowerCase();
-
-  try {
+  searchCatalogRequest = (async () => {
     const { data, error } = await supabase
       .from("products")
       .select("id, name, category, slug, cover, price, description")
-      .or(`name.ilike.%${query}%,category.ilike.%${query}%`)
-      .limit(12);
+      .order("created_at", { ascending: false });
 
     if (error) throw error;
 
-    if (data && data.length > 0) {
-      return data.map(normalizeProduct);
-    }
+    const products: SearchProduct[] = (data || []).map((product) => ({
+      id: product.id,
+      name: String(product.name || ""),
+      category: String(product.category || ""),
+      slug: String(product.slug || ""),
+      cover: String(product.cover || getDefaultProductCover(String(product.category || ""), String(product.slug || ""))),
+      price: String(product.price || ""),
+      description: String(product.description || ""),
+    }));
 
-    console.error("Supabase product search returned no rows:", query);
+    searchCatalogCache = { loadedAt: Date.now(), products };
+    return products;
+  })();
+
+  try {
+    return await searchCatalogRequest;
+  } finally {
+    searchCatalogRequest = null;
+  }
+}
+
+export async function searchProducts(searchTerm: string): Promise<SearchProduct[]> {
+  const query = normalizeSearchText(searchTerm);
+  if (!query) return [];
+
+  try {
+    const products = await getSearchCatalog();
+    return products
+      .filter((product) => normalizeSearchText(product.name).includes(query))
+      .sort((first, second) => {
+        const firstName = normalizeSearchText(first.name);
+        const secondName = normalizeSearchText(second.name);
+        return Number(secondName.startsWith(query)) - Number(firstName.startsWith(query));
+      })
+      .slice(0, 12);
   } catch (error) {
     console.error("Supabase product search failed:", error);
+    return [];
   }
-
-  return fallbackProducts.filter((product) => {
-    if (HIDDEN_CATEGORY_SLUGS.has(String(product.category || "").trim().toLowerCase())) {
-      return false;
-    }
-
-    const haystack = [
-      product.name,
-      product.category,
-      product.slug,
-      product.description || "",
-    ]
-      .join(" ")
-      .toLowerCase();
-
-    return haystack.includes(normalized);
-  });
 }
 
 // Get a single product by slug and category

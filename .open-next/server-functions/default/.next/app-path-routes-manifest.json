@@ -1,9 +1,12 @@
 {
   "/_not-found/page": "/_not-found",
-  "/cart/page": "/cart",
+  "/api/orders/route": "/api/orders",
+  "/admin/orders/page": "/admin/orders",
+  "/checkout/page": "/checkout",
   "/admin/page": "/admin",
-  "/page": "/",
+  "/cart/page": "/cart",
   "/products/[category]/page": "/products/[category]",
+  "/page": "/",
   "/products/[category]/[slug]/page": "/products/[category]/[slug]",
   "/products/page": "/products"
 }

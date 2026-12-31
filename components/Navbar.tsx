@@ -62,6 +62,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
+          <SearchBar compact onOpenChange={(isOpen) => { if (isOpen) setMenuOpen(false); }} />
           <Link href="/cart" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--shine-gold)]/20 bg-[var(--shine-gold)]/5">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--shine-brown-dark)" strokeWidth="1.8">
               <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/>
@@ -97,9 +98,6 @@ export default function Navbar() {
           <button onClick={() => scrollToSection("about")} className="rounded-xl px-4 py-3 text-right text-sm text-[var(--shine-gray-soft)] transition hover:bg-[var(--shine-gold)]/5 hover:text-[var(--shine-gold)]">درباره ما</button>
           <button onClick={() => scrollToSection("contact")} className="rounded-xl px-4 py-3 text-right text-sm text-[var(--shine-gray-soft)] transition hover:bg-[var(--shine-gold)]/5 hover:text-[var(--shine-gold)]">تماس با ما</button>
           <a href="https://instagram.com/shine._bride" target="_blank" rel="noopener noreferrer" className="rounded-xl px-4 py-3 text-right text-sm text-[var(--shine-gold)] transition hover:bg-[var(--shine-gold)]/5">اینستاگرام ✦</a>
-          <div className="px-4 pb-2 pt-1">
-            <SearchBar compact />
-          </div>
         </div>
       )}
     </header>

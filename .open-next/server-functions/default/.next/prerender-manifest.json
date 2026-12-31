@@ -1,6 +1,54 @@
 {
   "version": 4,
   "routes": {
+    "/admin/orders": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "Next-Action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/admin/orders",
+      "dataRoute": "/admin/orders.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/checkout": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "Next-Action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/checkout",
+      "dataRoute": "/checkout.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/admin": {
       "experimentalBypassFor": [
         {
@@ -53,8 +101,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "e3303a03d7cac70c95a5214cfa9adec9",
-    "previewModeSigningKey": "349b1a64c3f5968dd9e6af995a544a0bdf41500ef53483691124a9c4d92cf958",
-    "previewModeEncryptionKey": "5e2bcff66da10ae4970fe9e7dc9b585386bed1e39c108a63ed555376aa2d5c0d"
+    "previewModeId": "c822e6e9d30813327ac43d379c39155e",
+    "previewModeSigningKey": "47c10620455f8d235bbd302e22486e7083fd09e10faf8797fbfb2fb7057ce560",
+    "previewModeEncryptionKey": "56f6e25afc5d2d3687d45d491ff091b73b6f274561466123385663ee5360483a"
   }
 }

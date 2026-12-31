@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
+import { ArrowLeft, Package, Plus, ShoppingBag, Tags } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image";
+import AdminSidebar, { type AdminSection } from "@/components/admin/AdminSidebar";
 
 const DEFAULT_COVER = "/images/logo.png";
 
@@ -30,7 +32,23 @@ type Product = {
   slug: string;
   cover: string;
   images: string[];
+  [key: string]: unknown;
 };
+
+type OrderSummary = { id: string | number; created_at?: string; status?: string };
+
+const STOCK_FIELDS = ["in_stock", "available", "stock_status"] as const;
+
+function getStockField(product?: Product) {
+  return product ? STOCK_FIELDS.find((field) => field in product) : undefined;
+}
+
+function isProductAvailable(product?: Product) {
+  const field = getStockField(product);
+  if (!field) return true;
+  const value = product?.[field];
+  return value === true || value === "available" || value === "in_stock" || value === "موجود" || value === 1;
+}
 
 type Status = {
   type: "success" | "error";
@@ -57,6 +75,11 @@ export default function AdminPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [activeSection, setActiveSection] = useState<AdminSection>("dashboard");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [inventoryStatus, setInventoryStatus] = useState("available");
 
   const [status, setStatus] = useState<Status>(null);
 
@@ -180,7 +203,31 @@ export default function AdminPage() {
 
     loadCategories();
     loadProducts();
+    loadOrderSummary();
   }, [session]);
+
+  async function loadOrderSummary() {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id, created_at, status")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setOrders([]);
+      return;
+    }
+    setOrders((data || []) as OrderSummary[]);
+  }
+
+  function navigate(section: AdminSection, nextCategory = "") {
+    setActiveSection(section);
+    setCategoryFilter(nextCategory);
+    if (section === "new-product") {
+      const defaultCategory = nextCategory || (activeSection === "products" ? categoryFilter : "");
+      resetProductForm();
+      if (defaultCategory) setCategory(defaultCategory);
+    }
+  }
 
   async function loadCategories() {
     try {
@@ -220,24 +267,23 @@ export default function AdminPage() {
 
       if (error) throw error;
 
-      const normalized: Product[] = (data || []).map(
-        (item: any) => ({
-          ...item,
-
-          cover: normalizeImageSrc(
-            item.cover,
-            DEFAULT_COVER
-          ),
-
-          images: Array.isArray(item.images)
-            ? item.images
-                .map((image: string) =>
-                  normalizeImageSrc(image, "")
-                )
-                .filter(Boolean)
+      const normalized: Product[] = (data || []).map((item) => {
+        const product = item as Record<string, unknown>;
+        const rawImages = product.images;
+        return {
+          ...product,
+          id: product.id as string | number,
+          name: String(product.name || ""),
+          price: String(product.price || ""),
+          description: String(product.description || ""),
+          category: String(product.category || ""),
+          slug: String(product.slug || ""),
+          cover: normalizeImageSrc(product.cover, DEFAULT_COVER),
+          images: Array.isArray(rawImages)
+            ? rawImages.map((image) => normalizeImageSrc(image, "")).filter(Boolean)
             : [],
-        })
-      );
+        };
+      });
 
       setProducts(normalized);
     } catch (error) {
@@ -312,6 +358,7 @@ export default function AdminPage() {
 
     setImages("");
     setGalleryFiles(null);
+    setInventoryStatus("available");
 
     setEditingId(null);
   }
@@ -343,7 +390,7 @@ export default function AdminPage() {
     file: File,
     maxRetries = 3
   ) {
-    let lastError: any = null;
+    let lastError: { message?: string } | null = null;
 
     for (
       let attempt = 1;
@@ -582,7 +629,7 @@ export default function AdminPage() {
           originalCatSlug !==
             slugValue
         ) {
-          await supabase
+          const { error: productsUpdateError } = await supabase
             .from("products")
             .update({
               category:
@@ -592,6 +639,7 @@ export default function AdminPage() {
               "category",
               originalCatSlug
             );
+          if (productsUpdateError) throw productsUpdateError;
         }
 
         setStatus({
@@ -720,8 +768,12 @@ export default function AdminPage() {
           );
 
         if (
-          !error &&
-          (count || 0) > 0
+          error
+        ) {
+          throw error;
+        }
+
+        if ((count || 0) > 0
         ) {
           throw new Error(
             `این دسته‌بندی ${count} محصول دارد. ابتدا محصولات را منتقل کنید.`
@@ -762,13 +814,12 @@ export default function AdminPage() {
     if (
       !name.trim() ||
       !price.trim() ||
-      !category.trim() ||
-      !slug.trim()
+      !category.trim()
     ) {
       setStatus({
         type: "error",
         message:
-          "نام، قیمت، دسته‌بندی و اسلاگ الزامی است.",
+          "نام، قیمت و دسته‌بندی الزامی است.",
       });
 
       return;
@@ -780,12 +831,24 @@ export default function AdminPage() {
 
     try {
       const productSlug =
-        makeSafeSlug(slug);
+        makeSafeSlug(slug || name) || `product-${Date.now()}`;
 
       if (!productSlug) {
         throw new Error(
           "اسلاگ محصول معتبر نیست."
         );
+      }
+
+      const { data: duplicate, error: duplicateCheckError } = await supabase
+        .from("products")
+        .select("id")
+        .eq("category", category.trim())
+        .eq("slug", productSlug)
+        .maybeSingle();
+
+      if (duplicateCheckError) throw duplicateCheckError;
+      if (duplicate && String(duplicate.id) !== String(editingId)) {
+        throw new Error("محصولی با همین اسلاگ در این دسته‌بندی وجود دارد.");
       }
 
       /* =================================================
@@ -909,6 +972,15 @@ export default function AdminPage() {
           finalImages,
       };
 
+      const existingProduct = products.find((item) => String(item.id) === String(editingId));
+      const stockField = getStockField(existingProduct) || getStockField(products[0]);
+      const stockValue = stockField === "stock_status"
+        ? (inventoryStatus === "available" ? "in_stock" : "out_of_stock")
+        : inventoryStatus === "available";
+      const savedProductData = stockField
+        ? { ...productData, [stockField]: stockValue }
+        : productData;
+
       /* =================================================
          UPDATE
       ================================================= */
@@ -920,7 +992,7 @@ export default function AdminPage() {
           await supabase
             .from("products")
             .update(
-              productData
+              savedProductData
             )
             .eq(
               "id",
@@ -931,8 +1003,7 @@ export default function AdminPage() {
 
         setStatus({
           type: "success",
-          message:
-            `محصول بروزرسانی شد — ${finalImages.length} عکس ثبت شد.`,
+          message: `محصول بروزرسانی شد — ${finalImages.length} عکس ثبت شد.${stockField ? "" : " وضعیت موجودی ذخیره نشد؛ فیلد موجودی در schema فعلی شناسایی نشد."}`,
         });
       }
 
@@ -945,15 +1016,14 @@ export default function AdminPage() {
           await supabase
             .from("products")
             .insert(
-              productData
+              savedProductData
             );
 
         if (error) throw error;
 
         setStatus({
           type: "success",
-          message:
-            `محصول ثبت شد — ${finalImages.length} عکس ثبت شد.`,
+          message: `محصول ثبت شد — ${finalImages.length} عکس ثبت شد.${stockField ? "" : " وضعیت موجودی ذخیره نشد؛ فیلد موجودی در schema فعلی شناسایی نشد."}`,
         });
       }
 
@@ -1002,6 +1072,9 @@ export default function AdminPage() {
     setCategory(
       item.category || ""
     );
+
+    setInventoryStatus(isProductAvailable(item) ? "available" : "unavailable");
+    setActiveSection("new-product");
 
     setSlug(
       item.slug || ""
@@ -1112,7 +1185,7 @@ export default function AdminPage() {
     return (
       <main
         dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-6"
+        className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_rgba(198,166,107,0.16),_transparent_35%),linear-gradient(145deg,#faf8f2_0%,#efe5cf_100%)] p-6"
       >
         <div className="w-full max-w-md rounded-3xl bg-white/90 p-8 shadow-[0_18px_40px_rgba(36,8,17,0.2)]">
 
@@ -1191,39 +1264,33 @@ export default function AdminPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(255,206,159,0.22),_transparent_26%),linear-gradient(180deg,var(--shine-ivory)_0%,_var(--shine-ivory)_24%,_var(--shine-gold)_52%,_#90374a_100%)] p-4 md:p-10"
+      className="flex min-h-screen flex-col bg-[#f7f5f0] text-[#51483e] lg:flex-row"
     >
-      <div className="mx-auto max-w-6xl rounded-3xl bg-[var(--shine-ivory-light)]/90 p-5 shadow-[0_18px_40px_rgba(36,8,17,0.18)] md:p-10">
+      <AdminSidebar
+        activeSection={activeSection}
+        selectedCategory={categoryFilter}
+        categories={categories}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+      />
+      <div className="min-w-0 flex-1 px-4 py-5 md:px-8 md:py-8">
 
         {/* HEADER */}
 
-        <div className="mb-8 flex flex-col items-center justify-between gap-4 md:flex-row">
+        <div className="mb-7 flex flex-col justify-between gap-4 rounded-2xl border border-[#eee6d8] bg-white p-5 shadow-sm md:flex-row md:items-center">
 
           <div>
-            <h1 className="text-3xl font-bold md:text-4xl">
-              پنل مدیریت ShineBride
+            <p className="text-xs font-bold tracking-[2px] text-[#b2945b]">مدیریت فروشگاه</p>
+            <h1 className="mt-2 text-2xl font-black md:text-3xl">
+              {activeSection === "dashboard" ? "داشبورد" : activeSection === "categories" ? "مدیریت دسته‌بندی‌ها" : activeSection === "new-product" ? (editingId !== null ? "ویرایش محصول" : "افزودن محصول") : categoryFilter ? categories.find((item) => item.slug === categoryFilter)?.name || "محصولات دسته" : "مدیریت و ویرایش محصولات"}
             </h1>
 
-            <p className="mt-2 text-sm text-gray-500">
-              مدیریت محصولات و دسته‌بندی‌ها
+            <p className="mt-1 text-sm text-[#958b7d]">
+              مدیریت منظم محصولات، دسته‌بندی‌ها و سفارش‌های ShineBride
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/admin/orders"
-              className="rounded-xl border border-[var(--shine-gold)] px-6 py-3 text-sm font-semibold text-[var(--shine-brown-dark)]"
-            >
-              سفارش‌ها و رسیدها
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl bg-gray-800 px-6 py-3 text-sm font-semibold text-white"
-            >
-              خروج از پنل
-            </button>
-          </div>
+          <button type="button" onClick={() => { loadCategories(); loadProducts(); loadOrderSummary(); }} className="rounded-xl border border-[#e7ddc9] px-4 py-2.5 text-sm font-bold text-[#74664f] hover:bg-[#faf8f3]">بروزرسانی اطلاعات</button>
 
         </div>
 
@@ -1242,10 +1309,59 @@ export default function AdminPage() {
           </div>
         )}
 
+        {activeSection === "dashboard" && (
+          <section className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                { label: "کل محصولات", value: products.length, icon: Package, tone: "bg-[#f4eddf] text-[#a17e3c]", action: () => navigate("products") },
+                { label: "دسته‌بندی‌ها", value: categories.length, icon: Tags, tone: "bg-[#f8f0e8] text-[#b07858]", action: () => navigate("categories") },
+                { label: "سفارش‌های جدید", value: orders.filter((order) => order.status === "pending" && order.created_at && new Date(order.created_at).toDateString() === new Date().toDateString()).length, icon: ShoppingBag, tone: "bg-[#edf4ed] text-[#5c8b63]", action: () => { window.location.href = "/admin/orders"; } },
+                { label: "در انتظار بررسی", value: orders.filter((order) => !order.status || order.status === "pending").length, icon: ShoppingBag, tone: "bg-[#fff4df] text-[#ad8340]", action: () => { window.location.href = "/admin/orders"; } },
+              ].map((card) => (
+                <button key={card.label} onClick={card.action} className="rounded-2xl border border-[#eee6d8] bg-white p-5 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.tone}`}><card.icon size={20} /></span>
+                    <span className="text-3xl font-black text-[#51483e]">{card.value.toLocaleString("fa-IR")}</span>
+                  </div>
+                  <p className="mt-4 text-sm font-semibold text-[#897f72]">{card.label}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
+              <section className="rounded-2xl border border-[#eee6d8] bg-white p-5 shadow-sm md:p-6">
+                <div className="mb-5 flex items-center justify-between">
+                  <div><h2 className="text-lg font-black">محصولات به تفکیک دسته</h2><p className="mt-1 text-xs text-[#968c7e]">برای مشاهده محصولات هر گروه انتخاب کنید</p></div>
+                  <button onClick={() => navigate("categories")} className="text-sm font-bold text-[#a17e3c]">دسته‌ها</button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {categories.map((cat) => {
+                    const count = products.filter((product) => product.category === cat.slug).length;
+                    return <button key={cat.id} onClick={() => navigate("products", cat.slug)} className="flex items-center justify-between rounded-xl border border-[#f0eadf] bg-[#fcfbf8] p-4 text-right hover:border-[#d7c49c]"><span className="font-bold">{cat.name}</span><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#9c7b40]">{count.toLocaleString("fa-IR")} محصول</span></button>;
+                  })}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-[#eee6d8] bg-white p-5 shadow-sm md:p-6">
+                <h2 className="text-lg font-black">میانبرهای مدیریت</h2>
+                <div className="mt-4 space-y-3">
+                  {[
+                    { title: "افزودن محصول جدید", description: "ثبت مشخصات و تصاویر محصول", action: () => navigate("new-product"), icon: Plus },
+                    { title: "مدیریت و ویرایش محصولات", description: "جستجو و ویرایش محصولات موجود", action: () => navigate("products"), icon: Package },
+                    { title: "مدیریت دسته‌بندی‌ها", description: "مشاهده، ویرایش و افزودن دسته", action: () => navigate("categories"), icon: Tags },
+                  ].map((item) => <button key={item.title} onClick={item.action} className="flex w-full items-center gap-3 rounded-xl border border-[#f0eadf] p-3 text-right hover:bg-[#fcfbf8]"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7f2e8] text-[#a17e3c]"><item.icon size={18} /></span><span className="min-w-0 flex-1"><b className="block text-sm">{item.title}</b><small className="mt-1 block text-xs text-[#968c7e]">{item.description}</small></span><ArrowLeft size={16} className="text-[#b2945b]" /></button>)}
+                  <Link href="/admin/orders" className="flex items-center gap-3 rounded-xl border border-[#f0eadf] p-3 hover:bg-[#fcfbf8]"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf4ed] text-[#5c8b63]"><ShoppingBag size={18} /></span><span className="flex-1"><b className="block text-sm">مشاهده سفارش‌ها</b><small className="mt-1 block text-xs text-[#968c7e]">بررسی وضعیت و رسید پرداخت</small></span><ArrowLeft size={16} className="text-[#b2945b]" /></Link>
+                </div>
+              </section>
+            </div>
+          </section>
+        )}
+
         {/* =================================================
             CATEGORIES
         ================================================= */}
 
+        {activeSection === "categories" && (
         <section className="mb-10 rounded-3xl border bg-gray-50 p-5 md:p-7">
 
           <h2 className="mb-6 text-2xl font-bold">
@@ -1468,11 +1584,13 @@ export default function AdminPage() {
           </div>
 
         </section>
+        )}
 
         {/* =================================================
             PRODUCT
         ================================================= */}
 
+        {activeSection === "new-product" && (
         <section className="rounded-3xl border bg-gray-50 p-5 md:p-7">
 
           <h2 className="mb-6 text-2xl font-bold">
@@ -1502,6 +1620,7 @@ export default function AdminPage() {
                 )
               }
               placeholder="قیمت"
+              inputMode="decimal"
               className="rounded-xl border bg-white p-4"
             />
 
@@ -1706,6 +1825,15 @@ export default function AdminPage() {
               className="rounded-xl border bg-white p-4"
             />
 
+            <label className="rounded-2xl border border-[#eee6d8] bg-white p-5 text-sm font-semibold">
+              وضعیت موجودی
+              <select value={inventoryStatus} onChange={(event) => setInventoryStatus(event.target.value)} className="mt-3 w-full rounded-xl border border-[#e8dfd0] bg-[#fcfbf8] p-3 outline-none focus:border-[var(--shine-gold)]">
+                <option value="available">موجود</option>
+                <option value="unavailable">ناموجود</option>
+              </select>
+              {!products.some((product) => getStockField(product)) && <span className="mt-2 block text-xs font-normal text-[#9a8f80]">در schema فعلی فیلد موجودی شناسایی نشد؛ وضعیت انتخابی در Supabase ذخیره نمی‌شود.</span>}
+            </label>
+
             {/* SAVE */}
 
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -1747,18 +1875,119 @@ export default function AdminPage() {
           </div>
 
         </section>
+        )}
 
         {/* =================================================
             PRODUCTS
         ================================================= */}
 
+        {activeSection === "products" && (
         <section className="mt-12">
 
-          <h2 className="mb-6 text-3xl font-bold">
-            لیست محصولات
+          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#eee6d8] bg-white p-4 md:flex-row">
+            <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="جستجوی نام یا اسلاگ محصول..." className="min-w-0 flex-1 rounded-xl border border-[#e8dfd0] bg-[#fcfbf8] px-4 py-3 outline-none focus:border-[var(--shine-gold)]" />
+            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-xl border border-[#e8dfd0] bg-[#fcfbf8] px-4 py-3 outline-none">
+              <option value="">همه دسته‌بندی‌ها</option>
+              {categories.map((cat) => <option key={cat.id} value={cat.slug}>{cat.name}</option>)}
+            </select>
+            <button type="button" onClick={() => navigate("new-product", categoryFilter)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--shine-gold)] px-5 py-3 font-bold text-white"><Plus size={17} /> افزودن محصول</button>
+          </div>
+
+          <h2 className="mb-5 text-xl font-black">
+            {categoryFilter ? `محصولات ${categories.find((cat) => cat.slug === categoryFilter)?.name || "دسته"}` : "فهرست محصولات"}
           </h2>
 
-          {products.length ===
+          {(() => {
+            const filteredProducts = products.filter((item) => {
+              const matchesCategory = !categoryFilter || item.category === categoryFilter;
+              const query = productSearch.trim().toLocaleLowerCase();
+              const matchesSearch = !query || `${item.name} ${item.slug} ${item.description}`.toLocaleLowerCase().includes(query);
+              return matchesCategory && matchesSearch;
+            });
+            return filteredProducts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-gray-500">محصولی با این مشخصات پیدا نشد.</div>
+            ) : (
+              <div className="space-y-4">
+                {filteredProducts.map((item) => (
+                  <div key={item.id} className="rounded-2xl border border-[#eee6d8] bg-white p-5 shadow-sm">
+                    <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+
+                      <div className="flex items-center gap-4">
+
+                        <img
+                          src={normalizeImageSrc(
+                            item.cover,
+                            DEFAULT_COVER
+                          )}
+                          alt={item.name}
+                          className="h-20 w-20 rounded-xl object-cover"
+                          onError={(e) => { e.currentTarget.src = DEFAULT_COVER; }}
+                        />
+
+                        <button type="button" onClick={() => editProduct(item)} className="text-right">
+
+                          <h3 className="text-lg font-bold">
+                            {item.name}
+                          </h3>
+
+                          <p className="text-sm text-gray-500">
+                            دسته: {categories.find((cat) => cat.slug === item.category)?.name || item.category}
+                          </p>
+
+                          <p className="text-sm text-gray-500">
+                            اسلاگ: {item.slug}
+                          </p>
+
+                          <p className="mt-2 font-bold text-[var(--shine-gold)]">
+                            {item.price} تومان
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-400">
+                            {item.images?.length || 0} عکس · {isProductAvailable(item) ? "موجود" : "ناموجود"}
+                          </p>
+
+                        </button>
+
+                      </div>
+
+                      <div className="flex gap-3">
+
+                        <button
+                          type="button"
+                          onClick={() => editProduct(item)}
+                          className="rounded-xl bg-[#f4eddf] px-5 py-2 font-semibold text-[#8a6d36]"
+                        >
+                          ویرایش محصول
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => deleteProduct(item.id)}
+                          className="rounded-xl bg-red-50 px-5 py-2 font-semibold text-red-700"
+                        >
+                          حذف
+                        </button>
+
+                      </div>
+
+                    </div>
+
+                    {item.images && item.images.length > 0 && (
+                      <div className="mt-5 border-t pt-5">
+                        <p className="mb-3 text-sm font-semibold">تصاویر محصول</p>
+                        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-8">
+                          {item.images.map((image, index) => <img key={`${image}-${index}`} src={normalizeImageSrc(image, DEFAULT_COVER)} alt={`${item.name}-${index + 1}`} className="aspect-square w-full rounded-xl object-cover" onError={(e) => { e.currentTarget.src = DEFAULT_COVER; }} />)}
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
+          {false && (products.length ===
           0 ? (
             <div className="rounded-2xl border bg-gray-50 p-8 text-center text-gray-500">
               هنوز محصولی ثبت نشده است.
@@ -1900,36 +2129,11 @@ export default function AdminPage() {
               )}
 
             </div>
-          )}
+          ))}
 
         </section>
 
-        {/* =====================================================
-            ORDERS
-        ===================================================== */}
-
-        <section className="mt-12">
-
-          <div className="mb-6 flex items-center justify-between">
-
-            <h2 className="text-3xl font-bold">
-              سفارش‌ها
-            </h2>
-
-            <Link
-              href="/admin/orders"
-              className="rounded-xl bg-[var(--shine-gold)] px-4 py-2 text-sm font-semibold text-white"
-            >
-              مدیریت سفارش‌ها
-            </Link>
-
-          </div>
-
-          <div className="rounded-2xl border bg-gray-50 p-8 text-center text-gray-500">
-            اینجا می‌توانی لیست سفارش‌ها را ببینی و مدیریت کنی.
-          </div>
-
-        </section>
+        )}
 
       </div>
     </main>

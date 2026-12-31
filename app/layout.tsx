@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SiteChrome from "@/components/SiteChrome";
 import { CartProvider } from "./context/CartContext";
 
 export const metadata: Metadata = {
@@ -54,13 +53,7 @@ export default function RootLayout({
     <html lang="fa" dir="rtl">
       <body className="bg-[var(--shine-ivory)] text-[var(--shine-brown-dark)] antialiased">
         <CartProvider>
-          <Navbar />
-
-          <main className="min-h-screen">
-            {children}
-          </main>
-
-          <Footer />
+          <SiteChrome>{children}</SiteChrome>
         </CartProvider>
       </body>
     </html>
