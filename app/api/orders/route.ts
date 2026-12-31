@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   if (!await authorizeAdmin(request)) return jsonError("دسترسی ادمین تأیید نشد. دوباره وارد پنل شوید یا ADMIN_EMAILS را بررسی کنید.", 401);
 
   try {
-    const supabase = createSupabaseServiceClient();
+    const supabase = await createSupabaseServiceClient();
     const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     if (error) {
       console.error("Admin order list failed:", error);
@@ -79,7 +79,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const supabase = createSupabaseServiceClient();
+    const supabase = await createSupabaseServiceClient();
     const { data, error } = await supabase.from("orders").update({ status: payload.status }).eq("id", payload.id).select("id,status").single();
     if (error) {
       console.error("Order status update failed:", error);
@@ -94,10 +94,10 @@ export async function PATCH(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   let receiptPath: string | null = null;
-  let supabase: ReturnType<typeof createSupabaseServiceClient> | null = null;
+  let supabase: Awaited<ReturnType<typeof createSupabaseServiceClient>> | null = null;
 
   try {
-    const { url, serviceRoleKey } = getSupabaseServerEnvironment();
+    const { url, serviceRoleKey } = await getSupabaseServerEnvironment();
     if (!url || !serviceRoleKey) {
       return jsonError("اتصال امن به Supabase پیکربندی نشده است. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را در Cloudflare تنظیم کنید.", 500);
     }
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
     if (receipt.size < 1 || receipt.size > RECEIPT_MAX_BYTES) return jsonError("حجم رسید باید بیشتر از صفر و حداکثر ۵ مگابایت باشد.", 400);
     if (!await hasValidImageSignature(receipt)) return jsonError("محتوای فایل با فرمت تصویر اعلام‌شده مطابقت ندارد.", 400);
 
-    supabase = createSupabaseServiceClient();
+    supabase = await createSupabaseServiceClient();
     const normalizedItems = [...quantities.values()];
     const ids = normalizedItems.filter((item) => item.idIsUuid).map((item) => String(item.id));
     const slugs = normalizedItems.filter((item) => !item.idIsUuid).map((item) => item.slug);

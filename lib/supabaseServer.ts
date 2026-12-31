@@ -18,16 +18,14 @@ const SERVER_ENV_KEYS = [
   "ADMIN_EMAILS",
 ] as const;
 
-export function getSupabaseServerEnvironment(): SupabaseServerEnvironment {
-  const runtimeEnv: Record<string, unknown> = (() => {
-    try {
-      return getCloudflareContext().env as unknown as Record<string, unknown>;
-    } catch {
-      // Outside a Cloudflare request (for example, plain Next.js local development),
-      // use process.env below.
-      return {};
-    }
-  })();
+export async function getSupabaseServerEnvironment(): Promise<SupabaseServerEnvironment> {
+  let runtimeEnv: Record<string, unknown> = {};
+  try {
+    const cloudflareContext = await getCloudflareContext({ async: true });
+    runtimeEnv = cloudflareContext.env as unknown as Record<string, unknown>;
+  } catch {
+    // Outside a Cloudflare request, use process.env as a local-development fallback.
+  }
 
   const envValues = Object.fromEntries(
     SERVER_ENV_KEYS.map((key) => {
@@ -51,8 +49,8 @@ export function getSupabaseServerEnvironment(): SupabaseServerEnvironment {
   };
 }
 
-export function createSupabaseServiceClient(): SupabaseClient {
-  const { url, serviceRoleKey } = getSupabaseServerEnvironment();
+export async function createSupabaseServiceClient(): Promise<SupabaseClient> {
+  const { url, serviceRoleKey } = await getSupabaseServerEnvironment();
 
   if (!url || !serviceRoleKey) {
     throw new Error("تنظیمات سمت سرور Supabase کامل نیست. متغیرهای SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY را بررسی کنید.");
@@ -66,7 +64,7 @@ export function createSupabaseServiceClient(): SupabaseClient {
 export async function authorizeAdmin(request: NextRequest): Promise<{ email: string } | null> {
   const authorization = request.headers.get("authorization");
   const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const { url, anonKey, adminEmails } = getSupabaseServerEnvironment();
+  const { url, anonKey, adminEmails } = await getSupabaseServerEnvironment();
   const allowedAdminEmails = (adminEmails || "")
     .split(",")
     .map((email) => email.trim().toLowerCase())

@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = createSupabaseServiceClient();
+    const supabase = await createSupabaseServiceClient();
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .select("id")
