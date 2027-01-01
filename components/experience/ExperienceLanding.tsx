@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import OptimizedImage from "@/components/OptimizedImage";
+import ExperienceLiveSearch from "@/components/experience/ExperienceLiveSearch";
 import { useEffect, useRef, useState } from "react";
 import type { ExperienceCategory, ExperienceProduct } from "@/app/experience/data";
 import { formatProductPrice } from "@/lib/price";
@@ -147,12 +148,7 @@ export default function ExperienceLanding({
             <div className={styles.heroActions}>
               <Link className={styles.primaryButton} href="/experience/products">مشاهده محصولات <span aria-hidden="true">←</span></Link>
             </div>
-            <form action="/experience/products" method="get" className={styles.searchForm} role="search">
-              <label className={styles.visuallyHidden} htmlFor="experience-search">جستجوی محصولات</label>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
-              <input id="experience-search" type="search" name="q" placeholder="جستجوی محصولات..." />
-              <button type="submit" aria-label="جستجو">جستجو</button>
-            </form>
+            <ExperienceLiveSearch />
           </Reveal>
         </div>
 
