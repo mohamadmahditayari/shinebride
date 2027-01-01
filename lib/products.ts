@@ -238,6 +238,7 @@ type SearchProduct = {
   id: string | number;
   name: string;
   category: string;
+  categoryName?: string;
   slug: string;
   cover: string;
   price: string;
@@ -269,17 +270,29 @@ async function getSearchCatalog(): Promise<SearchProduct[]> {
   if (searchCatalogRequest) return searchCatalogRequest;
 
   searchCatalogRequest = (async () => {
-    const { data, error } = await supabase
-      .from("products")
-      .select("id, name, category, slug, cover, price, description")
-      .order("created_at", { ascending: false });
+    const [productsResult, categoriesResult] = await Promise.all([
+      supabase
+        .from("products")
+        .select("id, name, category, slug, cover, price, description")
+        .order("created_at", { ascending: false }),
+      supabase.from("categories").select("name, slug"),
+    ]);
+    const { data, error } = productsResult;
 
     if (error) throw error;
+
+    const categoryNames = new Map(
+      (categoriesResult.data || []).map((category) => [
+        normalizeSearchText(category.slug),
+        String(category.name || ""),
+      ])
+    );
 
     const products: SearchProduct[] = (data || []).map((product) => ({
       id: product.id,
       name: String(product.name || ""),
       category: String(product.category || ""),
+      categoryName: categoryNames.get(normalizeSearchText(product.category)),
       slug: String(product.slug || ""),
       cover: String(product.cover || getDefaultProductCover(String(product.category || ""), String(product.slug || ""))),
       price: String(product.price ?? ""),
@@ -300,15 +313,22 @@ async function getSearchCatalog(): Promise<SearchProduct[]> {
 export async function searchProducts(searchTerm: string): Promise<SearchProduct[]> {
   const query = normalizeSearchText(searchTerm);
   if (!query) return [];
+  const queryWords = query.split(" ").filter(Boolean);
 
   try {
     const products = await getSearchCatalog();
     return products
-      .filter((product) => normalizeSearchText(product.name).includes(query))
+      .filter((product) => {
+        const searchableFields = [product.name, product.category, product.categoryName, product.description]
+          .map(normalizeSearchText);
+        return queryWords.every((word) => searchableFields.some((field) => field.includes(word)));
+      })
       .sort((first, second) => {
         const firstName = normalizeSearchText(first.name);
         const secondName = normalizeSearchText(second.name);
-        return Number(secondName.startsWith(query)) - Number(firstName.startsWith(query));
+        const firstScore = firstName.startsWith(query) ? 3 : firstName.includes(query) ? 2 : 1;
+        const secondScore = secondName.startsWith(query) ? 3 : secondName.includes(query) ? 2 : 1;
+        return secondScore - firstScore;
       })
       .slice(0, 12);
   } catch (error) {

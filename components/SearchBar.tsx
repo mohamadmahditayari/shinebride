@@ -12,6 +12,7 @@ type Result = {
   id: string | number;
   name: string;
   category: string;
+  categoryName?: string;
   slug: string;
   cover: string;
   price: string;
@@ -29,6 +30,7 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
   const [open, setOpen] = useState(false);
   const [searchedQuery, setSearchedQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   const closeSearch = useCallback(() => {
@@ -50,6 +52,15 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
   }, [open, closeSearch]);
 
   useEffect(() => {
+    if (!open || compact) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open, compact]);
+
+  useEffect(() => {
     const term = query.trim();
     if (!open || !term) {
       setResults([]);
@@ -67,7 +78,7 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
       setResults(data.slice(0, 6));
       setSearchedQuery(term);
       setLoading(false);
-    }, 250);
+    }, 150);
 
     return () => {
       cancelled = true;
@@ -100,6 +111,8 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
     <button
       key={String(item.id)}
       type="button"
+      role="option"
+      aria-selected="false"
       onClick={() => goToProduct(item)}
       className="flex w-full items-center gap-3 border-b border-[#eee7d9] px-4 py-3 text-right transition last:border-0 hover:bg-[#faf7ef]"
     >
@@ -108,14 +121,18 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-[#51483e]">{item.name}</span>
-        <span className="mt-1 block truncate text-xs text-[#a18a5d]">{formatProductPrice(item.price)} تومان</span>
+        <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-[#a18a5d]">
+          <span className="truncate">{item.categoryName || item.category}</span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{formatProductPrice(item.price)} تومان</span>
+        </span>
       </span>
       <span className="text-[#b2945b]" aria-hidden="true">←</span>
     </button>
   ));
 
   const resultsContent = (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-[#eee7d9] bg-white">
+    <div id="product-search-results" role="listbox" aria-label="پیشنهادهای محصولات" className="mt-3 max-h-[min(60vh,24rem)] overflow-y-auto rounded-2xl border border-[#eee7d9] bg-white shadow-[0_14px_36px_rgba(64,52,34,0.08)]">
       {loading || (query.trim() && !hasCompletedSearch) ? (
         <p className="px-4 py-5 text-center text-sm text-[#897f72]" role="status">در حال جستجو...</p>
       ) : currentResults.length > 0 ? (
@@ -130,7 +147,7 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
 
   if (!compact) {
     return (
-      <div className="relative w-full max-w-sm">
+      <div ref={containerRef} className="relative w-full max-w-sm">
         <div className="flex items-center gap-2 rounded-full border border-[#e5d7b9] bg-[#fffefa] px-4 py-2.5 focus-within:border-[#c6a66b] focus-within:shadow-[0_0_0_3px_rgba(198,166,107,0.12)]">
           <span className="text-[#a18a5d]">{icon}</span>
           <input
@@ -142,11 +159,13 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
             dir="rtl"
             placeholder="جستجوی محصول..."
             aria-label="جستجوی محصول"
+            aria-autocomplete="list"
+            aria-controls="product-search-results"
             className="w-full bg-transparent text-sm text-[#51483e] outline-none placeholder:text-[#a49a8a]"
           />
           {query && <button type="button" aria-label="پاک کردن جستجو" onClick={() => setQuery("")} className="text-[#998158]">×</button>}
         </div>
-        {open && resultsContent}
+        {open && query.trim() && resultsContent}
       </div>
     );
   }
@@ -167,7 +186,7 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
       {open && createPortal(
         <>
           <button type="button" aria-label="بستن جستجو" onClick={closeSearch} className="fixed inset-0 z-[80] cursor-default bg-[#30291f]/25 backdrop-blur-[2px]" />
-          <div role="dialog" aria-modal="true" aria-label="جستجوی محصولات" className="fixed inset-x-3 top-20 z-[81] mx-auto max-w-2xl animate-fade-in rounded-3xl border border-[#e8dcc4] bg-[#fffefa] p-4 shadow-[0_24px_70px_rgba(64,52,34,0.2)] sm:inset-x-6 sm:top-24 sm:p-6">
+          <div role="dialog" aria-modal="true" aria-label="جستجوی محصولات" className="fixed inset-x-3 top-20 z-[81] mx-auto max-h-[calc(100dvh-6rem)] max-w-2xl animate-fade-in overflow-y-auto rounded-3xl border border-[#e8dcc4] bg-[#fffefa] p-4 shadow-[0_24px_70px_rgba(64,52,34,0.2)] sm:inset-x-6 sm:top-24 sm:max-h-[calc(100dvh-7rem)] sm:p-6">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold tracking-[2px] text-[#b2945b]">SHINEBRIDE</p>
@@ -186,11 +205,13 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
                 dir="rtl"
                 placeholder="نام محصول را بنویسید..."
                 aria-label="نام محصول را جستجو کنید"
+                aria-autocomplete="list"
+                aria-controls="product-search-results"
                 className="min-w-0 flex-1 bg-transparent py-1 text-sm text-[#51483e] outline-none placeholder:text-[#a49a8a] sm:text-base"
               />
               {query && <button type="button" onClick={() => { setQuery(""); inputRef.current?.focus(); }} aria-label="پاک کردن متن جستجو" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f5f0e6] text-lg text-[#766e63]">×</button>}
             </div>
-            {resultsContent}
+            {query.trim() && resultsContent}
           </div>
         </>,
         document.body
