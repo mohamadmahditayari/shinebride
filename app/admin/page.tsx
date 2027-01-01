@@ -133,6 +133,12 @@ export default function AdminPage() {
   const [originalCatSlug, setOriginalCatSlug] = useState("");
   const [originalCatImage, setOriginalCatImage] = useState("");
 
+  useEffect(() => {
+    if (!catImageFile || !catImage.startsWith("blob:")) return;
+    const previewUrl = catImage;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [catImageFile, catImage]);
+
   /* =====================================================
      HELPERS
   ===================================================== */
@@ -1461,6 +1467,7 @@ export default function AdminPage() {
                     e.target.value
                   );
 
+                  setCatImage("");
                   setCatImageFile(
                     null
                   );
@@ -1473,17 +1480,14 @@ export default function AdminPage() {
                 catImagePath ||
                 originalCatImage) && (
                 <img
-                  src={normalizeImageSrc(
-                    catImage ||
-                      catImagePath ||
-                      originalCatImage
-                  )}
+                  src={catImageFile && catImage.startsWith("blob:")
+                    ? catImage
+                    : normalizeImageSrc(
+                        catImagePath.trim() || catImage || originalCatImage,
+                        DEFAULT_COVER
+                      )}
                   alt="preview"
                   className="mt-5 h-32 w-32 rounded-2xl object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src =
-                      DEFAULT_COVER;
-                  }}
                 />
               )}
 
