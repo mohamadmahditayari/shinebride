@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { parseProductPrice } from "@/lib/price";
+import { calculatePriceTotal, normalizeProductPrice } from "@/lib/price";
 
 export type CartItem = {
   id: string | number;
@@ -21,6 +21,7 @@ type CartContextType = {
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
+  totalPriceValid: boolean;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -31,7 +32,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("shinebride_cart");
-      if (saved) setCart(JSON.parse(saved));
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setCart(parsed.filter((item): item is CartItem =>
+            item &&
+            (typeof item.id === "string" || typeof item.id === "number") &&
+            typeof item.name === "string" &&
+            Number.isInteger(item.quantity) &&
+            item.quantity > 0
+          ).map((item) => ({
+            ...item,
+            price: normalizeProductPrice(item.price) ?? String(item.price ?? ""),
+          })));
+        }
+      }
     } catch {}
   }, []);
 
@@ -40,10 +55,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart]);
 
   const addToCart = (item: Omit<CartItem, "quantity">) => {
+    const canonicalItem = {
+      ...item,
+      price: normalizeProductPrice(item.price) ?? String(item.price ?? ""),
+    };
     setCart((prev) => {
-      const exists = prev.find((i) => i.id === item.id);
-      if (exists) return prev.map((i) => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
-      return [...prev, { ...item, quantity: 1 }];
+      const exists = prev.find((i) => i.id === canonicalItem.id);
+      if (exists) {
+        if (exists.quantity >= 99) return prev;
+        return prev.map((i) => i.id === canonicalItem.id
+          ? { ...canonicalItem, quantity: i.quantity + 1 }
+          : i);
+      }
+      return [...prev, { ...canonicalItem, quantity: 1 }];
     });
   };
 
@@ -51,16 +75,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQty = (id: string | number, qty: number) => {
     if (qty < 1) { removeFromCart(id); return; }
+    if (qty > 99 || !Number.isInteger(qty)) return;
     setCart((prev) => prev.map((i) => i.id === id ? { ...i, quantity: qty } : i));
   };
 
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
-  const totalPrice = cart.reduce((sum, item) => sum + parseProductPrice(item.price) * item.quantity, 0);
+  const calculatedTotal = calculatePriceTotal(cart);
+  const totalPriceValid = calculatedTotal !== null;
+  const totalPrice = calculatedTotal ?? 0;
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQty, clearCart, totalItems, totalPrice }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQty, clearCart, totalItems, totalPrice, totalPriceValid }}>
       {children}
     </CartContext.Provider>
   );

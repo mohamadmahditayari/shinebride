@@ -4,6 +4,7 @@ import Link from "next/link";
 import OptimizedImage from "@/components/OptimizedImage";
 import { useRef } from "react";
 import { normalizeImageSrc } from "@/lib/image";
+import { formatProductPrice } from "@/lib/price";
 
 type Product = {
   id: string | number;
@@ -80,7 +81,7 @@ export default function ProductSlider({ title, products, categorySlug }: Props) 
             </div>
             <div className="p-3">
               <h3 className="truncate text-sm font-extrabold text-[var(--shine-brown-dark)] transition group-hover:text-[var(--shine-gold)]">{item.name}</h3>
-              <p className="mt-1 text-xs font-bold text-[var(--shine-gold)]">{item.price} تومان</p>
+              <p className="mt-1 text-xs font-bold text-[var(--shine-gold)]">{formatProductPrice(item.price)} تومان</p>
             </div>
           </Link>
         ))}

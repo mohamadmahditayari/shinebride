@@ -282,7 +282,7 @@ async function getSearchCatalog(): Promise<SearchProduct[]> {
       category: String(product.category || ""),
       slug: String(product.slug || ""),
       cover: String(product.cover || getDefaultProductCover(String(product.category || ""), String(product.slug || ""))),
-      price: String(product.price || ""),
+      price: String(product.price ?? ""),
       description: String(product.description || ""),
     }));
 

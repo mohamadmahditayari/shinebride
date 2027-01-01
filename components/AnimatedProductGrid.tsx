@@ -4,6 +4,7 @@ import Link from "next/link";
 import OptimizedImage from "@/components/OptimizedImage";
 import { useEffect, useRef, useState } from "react";
 import { normalizeImageSrc } from "@/lib/image";
+import { formatProductPrice } from "@/lib/price";
 
 type Product = {
   id: string | number;
@@ -57,13 +58,13 @@ function ProductCard({ item, index }: { item: Product; index: number }) {
 
           <div className="absolute bottom-0 left-0 right-0 p-4 md:hidden">
             <h2 className="text-base font-semibold text-white">{item.name}</h2>
-            <p className="mt-0.5 text-sm font-bold text-[var(--shine-gold-light)]">{item.price} تومان</p>
+            <p className="mt-0.5 text-sm font-bold text-[var(--shine-gold-light)]">{formatProductPrice(item.price)} تومان</p>
           </div>
         </div>
 
         <div className="hidden p-5 md:block">
           <h2 className="text-lg font-black text-[var(--shine-brown-dark)] transition group-hover:text-[var(--shine-gold)]">{item.name}</h2>
-          <p className="mt-1 font-bold text-[var(--shine-gold)]">{item.price} تومان</p>
+          <p className="mt-1 font-bold text-[var(--shine-gold)]">{formatProductPrice(item.price)} تومان</p>
           {item.description && (
             <p className="mt-2 line-clamp-2 text-[11px] font-black leading-6 text-[var(--shine-gray-soft)] tracking-[0.01em]">{item.description}</p>
           )}

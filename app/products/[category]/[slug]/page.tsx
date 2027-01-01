@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import ProductGallery from "@/components/ProductGallery";
 import { normalizeImageArray, normalizeImageSrc } from "@/lib/image";
 import AddToCart from "@/components/AddToCart";
+import { formatProductPrice } from "@/lib/price";
 import BackButton from "@/components/BackButton";
 import { getProductBySlug, fallbackProducts } from "@/lib/products";
 
@@ -73,7 +74,7 @@ export default async function ProductPage({ params }: Props) {
             </div>
 
             <p className="mt-5 text-2xl font-bold text-[var(--shine-gold)] md:text-3xl">
-              {product.price}
+              {formatProductPrice(product.price)}
               <span className="text-base font-normal text-[var(--shine-gray-soft)]"> تومان</span>
             </p>
 

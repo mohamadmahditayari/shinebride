@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { calculatePriceTotal, formatProductPrice, formatTomanAmount } from "@/lib/price";
 
 type OrderItem = {
   id?: string | number;
@@ -218,7 +219,14 @@ export default function AdminOrdersPage() {
             {visibleOrders.map((order) => {
               const status = order.status || "pending";
               const statusLabel = status === "approved" ? "تأیید شده" : status === "rejected" ? "رد شده" : "در انتظار بررسی";
-              const orderTotal = (order.items || []).reduce((sum, item) => sum + (typeof item.total === "number" ? item.total : (typeof item.price === "number" ? item.price * (item.quantity || 1) : 0)), 0);
+              const orderTotal = calculatePriceTotal((order.items || []).map((item) => ({
+                price: typeof item.total === "number"
+                  ? item.total
+                  : typeof item.price === "number"
+                    ? item.price * (item.quantity || 1)
+                    : null,
+                quantity: 1,
+              })));
 
               return (
                 <article key={String(order.id)} className="rounded-3xl border border-[var(--shine-gold)]/15 bg-white p-5 shadow-sm md:p-6">
@@ -245,14 +253,14 @@ export default function AdminOrdersPage() {
                         {(order.items || []).map((item, index) => (
                           <div key={`${item.id || index}`} className="flex justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2 text-sm">
                             <span>{item.name || "محصول"} × {item.quantity || 1}</span>
-                            {typeof item.total === "number" && <b>{item.total.toLocaleString("fa-IR")} تومان</b>}
+                            {typeof item.total === "number" && <b>{formatProductPrice(item.total)} تومان</b>}
                           </div>
                         ))}
                         {(!order.items || order.items.length === 0) && <p className="text-sm text-gray-400">اطلاعات محصول ثبت نشده است.</p>}
                       </div>
                       <div className="mt-4 flex items-center justify-between rounded-xl bg-[#f8f5ed] p-3 text-sm">
                         <span className="font-bold text-[#746e63]">مبلغ سفارش</span>
-                        <bdi className="font-black text-[#9b793e]">{orderTotal.toLocaleString("fa-IR")} تومان</bdi>
+                        <bdi className="font-black text-[#9b793e]">{orderTotal === null ? "مبلغ نامعتبر" : `${formatTomanAmount(orderTotal)} تومان`}</bdi>
                       </div>
                     </div>
                   </div>

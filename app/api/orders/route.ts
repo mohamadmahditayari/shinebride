@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { authorizeAdmin, createSupabaseServiceClient, getSupabaseServerEnvironment } from "@/lib/supabaseServer";
-import { parseProductPrice } from "@/lib/price";
+import { parseProductPriceValue } from "@/lib/price";
 
 export const runtime = "nodejs";
 
@@ -194,12 +194,22 @@ export async function POST(request: NextRequest) {
       return jsonError("یک یا چند محصول سبد خرید در فروشگاه ثبت نیست یا دیگر موجود نیست؛ سبد را تازه‌سازی کنید.", 400);
     }
 
+    const invalidPriceItem = resolvedItems.find(({ product }) =>
+      product && parseProductPriceValue(product.price) === null
+    );
+    if (invalidPriceItem?.product) {
+      return jsonError(`قیمت محصول «${invalidPriceItem.product.name}» معتبر نیست؛ قیمت را در پنل مدیریت اصلاح کنید.`, 400);
+    }
+
     let subtotal = 0;
     const validatedItems = resolvedItems.map(({ item, product }) => {
       if (!product) throw new Error("محصولی در سبد خرید پیدا نشد.");
-      const unitPrice = parseProductPrice(product.price);
-      if (!unitPrice || unitPrice < 0) throw new Error(`قیمت محصول «${product.name}» معتبر نیست. با پشتیبانی فروشگاه تماس بگیرید.`);
+      const unitPrice = parseProductPriceValue(product.price);
+      if (unitPrice === null) throw new Error(`قیمت محصول «${product.name}» معتبر نیست. با پشتیبانی فروشگاه تماس بگیرید.`);
       const itemTotal = unitPrice * item.quantity;
+      if (!Number.isSafeInteger(itemTotal)) {
+        throw new Error(`مبلغ محصول «${product.name}» از محدوده مجاز بیشتر است.`);
+      }
       subtotal += itemTotal;
       return {
         id: product.id,
@@ -270,7 +280,7 @@ export async function POST(request: NextRequest) {
     if (message.includes("تنظیمات سمت سرور") || message.includes("SUPABASE_SERVICE_ROLE_KEY")) {
       return jsonError(message, 500);
     }
-    if (message.startsWith("قیمت محصول") || message === "محصولی در سبد خرید پیدا نشد.") {
+    if (message.startsWith("قیمت محصول") || message.startsWith("مبلغ محصول") || message === "محصولی در سبد خرید پیدا نشد.") {
       return jsonError(message, 400);
     }
     return jsonError("ارتباط با Supabase هنگام ثبت سفارش ناموفق شد. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.", 503);

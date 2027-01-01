@@ -3,11 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/app/context/CartContext";
+import { formatProductPrice } from "@/lib/price";
 
 const CARD_NUMBER = "5047061132814746";
 
 export default function CheckoutPage() {
-  const { cart, totalPrice, clearCart } = useCart();
+  const { cart, totalPrice, totalPriceValid, clearCart } = useCart();
+  const hasInvalidPrice = !totalPriceValid;
   const [copyMessage, setCopyMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<{ orderId: string | number; totalPrice: number } | null>(null);
@@ -34,6 +36,9 @@ export default function CheckoutPage() {
           <p className="mt-2 text-sm text-[var(--shine-gray-soft)]">
             وضعیت: <span className="font-bold text-amber-700">در انتظار بررسی پرداخت</span>
           </p>
+          <p className="mt-2 text-sm text-[var(--shine-gray-soft)]">
+            مبلغ ثبت‌شده: <bdi className="font-bold text-[var(--shine-brown-dark)]">{formatProductPrice(success.totalPrice)} تومان</bdi>
+          </p>
           <Link href="/products" className="mt-7 inline-flex rounded-full bg-[var(--shine-gold)] px-8 py-3 text-sm font-bold text-white">
             بازگشت به محصولات
           </Link>
@@ -58,6 +63,10 @@ export default function CheckoutPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (!totalPriceValid) {
+      setError("قیمت یا تعداد یک یا چند قلم معتبر نیست؛ سبد خرید را بررسی و اصلاح کنید.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -155,13 +164,15 @@ export default function CheckoutPage() {
               {cart.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 border-b border-[var(--shine-gold)]/10 pb-3 text-sm">
                   <span className="text-[var(--shine-brown-dark)]">{item.name} × {item.quantity}</span>
-                  <span className="whitespace-nowrap font-bold text-[var(--shine-gold)]">{item.price} تومان</span>
+                  <span className="whitespace-nowrap font-bold text-[var(--shine-gold)]">{formatProductPrice(item.price)} تومان</span>
                 </div>
               ))}
             </div>
             <div className="mt-5 flex items-center justify-between rounded-2xl bg-[var(--shine-ivory)] p-4">
               <span className="font-bold text-[var(--shine-brown-dark)]">مبلغ قابل پرداخت</span>
-              <bdi className="text-xl font-black text-[var(--shine-gold)]">{totalPrice.toLocaleString("fa-IR")} تومان</bdi>
+              <bdi className="text-xl font-black text-[var(--shine-gold)]">
+                {hasInvalidPrice ? "نیازمند بررسی قیمت" : `${formatProductPrice(totalPrice)} تومان`}
+              </bdi>
             </div>
           </aside>
         </div>

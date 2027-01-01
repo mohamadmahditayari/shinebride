@@ -7,6 +7,7 @@ import { ArrowLeft, Package, Plus, ShoppingBag, Tags } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
 import { normalizeImageSrc } from "@/lib/image";
+import { formatProductPrice, formatProductPriceInput, normalizeProductPrice } from "@/lib/price";
 import AdminSidebar, { type AdminSection } from "@/components/admin/AdminSidebar";
 
 const DEFAULT_COVER = "/images/logo.png";
@@ -89,6 +90,7 @@ export default function AdminPage() {
 
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [priceTouched, setPriceTouched] = useState(false);
   const [description, setDescription] = useState("");
 
   const [category, setCategory] = useState("");
@@ -281,7 +283,7 @@ export default function AdminPage() {
           ...product,
           id: product.id as string | number,
           name: String(product.name || ""),
-          price: String(product.price || ""),
+          price: String(product.price ?? ""),
           description: String(product.description || ""),
           category: String(product.category || ""),
           slug: String(product.slug || ""),
@@ -355,6 +357,7 @@ export default function AdminPage() {
   function resetProductForm() {
     setName("");
     setPrice("");
+    setPriceTouched(false);
     setDescription("");
 
     setCategory("");
@@ -818,15 +821,22 @@ export default function AdminPage() {
   ===================================================== */
 
   async function saveProduct() {
+    const existingProduct = editingId === null
+      ? undefined
+      : products.find((item) => String(item.id) === String(editingId));
+    const preserveExistingPrice = Boolean(existingProduct && !priceTouched);
+    const normalizedPrice = normalizeProductPrice(price);
+
     if (
       !name.trim() ||
-      !price.trim() ||
-      !category.trim()
+      !category.trim() ||
+      (!preserveExistingPrice && normalizedPrice === null)
     ) {
       setStatus({
         type: "error",
-        message:
-          "نام، قیمت و دسته‌بندی الزامی است.",
+        message: !name.trim() || !category.trim()
+          ? "نام و دسته‌بندی الزامی است."
+          : "قیمت معتبر وارد کنید؛ جداکننده‌های هزارگان باید گروه‌های سه‌رقمی باشند.",
       });
 
       return;
@@ -964,7 +974,11 @@ export default function AdminPage() {
 
       const productData = {
         name: name.trim(),
-        price: price.trim(),
+        // Preserve the exact stored value when editing unrelated fields. New or
+        // explicitly edited prices are saved as integer toman digit strings.
+        price: preserveExistingPrice
+          ? String(existingProduct?.price ?? "")
+          : normalizedPrice!,
         description:
           description.trim(),
 
@@ -979,7 +993,6 @@ export default function AdminPage() {
           finalImages,
       };
 
-      const existingProduct = products.find((item) => String(item.id) === String(editingId));
       const stockField = getStockField(existingProduct) || getStockField(products[0]);
       const stockValue = stockField === "stock_status"
         ? (inventoryStatus === "available" ? "in_stock" : "out_of_stock")
@@ -1068,9 +1081,8 @@ export default function AdminPage() {
       item.name || ""
     );
 
-    setPrice(
-      item.price || ""
-    );
+    setPrice(formatProductPriceInput(item.price || ""));
+    setPriceTouched(false);
 
     setDescription(
       item.description || ""
@@ -1621,12 +1633,12 @@ export default function AdminPage() {
 
             <input
               value={price}
-              onChange={(e) =>
-                setPrice(
-                  e.target.value
-                )
-              }
-              placeholder="قیمت"
+              onChange={(e) => {
+                setPrice(e.target.value);
+                setPriceTouched(true);
+              }}
+              onBlur={() => setPrice((current) => formatProductPriceInput(current))}
+              placeholder="مثال: ۱.۲۰۰.۰۰۰ (تومان)"
               inputMode="decimal"
               className="rounded-xl border bg-white p-4"
             />
@@ -1946,7 +1958,7 @@ export default function AdminPage() {
                           </p>
 
                           <p className="mt-2 font-bold text-[var(--shine-gold)]">
-                            {item.price} تومان
+                            {formatProductPrice(item.price)} تومان
                           </p>
 
                           <p className="mt-1 text-xs text-gray-400">
@@ -2045,7 +2057,7 @@ export default function AdminPage() {
                           </p>
 
                           <p className="mt-2 font-bold text-[var(--shine-gold)]">
-                            {item.price} تومان
+                            {formatProductPrice(item.price)} تومان
                           </p>
 
                           <p className="mt-1 text-xs text-gray-400">

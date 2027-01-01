@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useCart } from "@/app/context/CartContext";
 import { normalizeImageSrc } from "@/lib/image";
 import OptimizedImage from "@/components/OptimizedImage";
+import { formatProductPrice } from "@/lib/price";
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQty, clearCart, totalItems, totalPrice } = useCart();
+  const { cart, removeFromCart, updateQty, clearCart, totalItems, totalPrice, totalPriceValid } = useCart();
+  const hasInvalidTotal = !totalPriceValid;
 
   if (cart.length === 0) {
     return (
@@ -55,18 +57,20 @@ export default function CartPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-[var(--shine-brown-dark)]">{item.name}</p>
                   <p className="mt-0.5 text-xs text-[var(--shine-gray-soft)]">{item.category}</p>
-                  <p className="mt-1 text-sm font-bold text-[var(--shine-gold)]">{item.price} تومان</p>
+                      <p className="mt-1 text-sm font-bold text-[var(--shine-gold)]">{formatProductPrice(item.price)} تومان</p>
 
                   <div className="mt-3 flex items-center gap-2">
                     <button
                       onClick={() => updateQty(item.id, item.quantity - 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--shine-gold)]/30 text-sm text-[var(--shine-brown-dark)] transition hover:border-[var(--shine-gold)] hover:text-[var(--shine-gold)]"
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--shine-gold)]/30 text-sm text-[var(--shine-brown-dark)] transition hover:border-[var(--shine-gold)] hover:text-[var(--shine-gold)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       −
                     </button>
                     <span className="w-5 text-center text-sm">{item.quantity}</span>
                     <button
                       onClick={() => updateQty(item.id, item.quantity + 1)}
+                      disabled={item.quantity >= 99}
+                      aria-label="افزایش تعداد"
                       className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--shine-gold)]/30 text-sm text-[var(--shine-brown-dark)] transition hover:border-[var(--shine-gold)] hover:text-[var(--shine-gold)]"
                     >
                       +
@@ -100,9 +104,14 @@ export default function CartPage() {
             <div className="mb-6 flex justify-between font-bold text-[var(--shine-brown-dark)]">
               <span>جمع کل</span>
               <bdi className="text-sm font-bold text-[var(--shine-gold)]">
-                {totalPrice.toLocaleString("fa-IR")} تومان
+                {hasInvalidTotal ? "نیازمند بررسی مبلغ" : `${formatProductPrice(totalPrice)} تومان`}
               </bdi>
             </div>
+            {hasInvalidTotal && (
+              <p role="status" className="mb-4 rounded-xl border border-amber-300/40 bg-amber-50 p-3 text-xs leading-6 text-amber-800">
+                قیمت یا تعداد یک یا چند قلم معتبر نیست و جمع کل قابل محاسبه نیست؛ محصولات را بررسی کنید.
+              </p>
+            )}
 
             <Link
               href="/checkout"

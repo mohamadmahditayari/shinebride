@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { normalizeImageSrc } from "@/lib/image";
 import OptimizedImage from "@/components/OptimizedImage";
 import { searchProducts } from "@/lib/products";
+import { formatProductPrice } from "@/lib/price";
 
 type Result = {
   id: string | number;
@@ -107,7 +108,7 @@ export default function SearchBar({ compact = false, onOpenChange }: Props) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-[#51483e]">{item.name}</span>
-        <span className="mt-1 block truncate text-xs text-[#a18a5d]">{item.price} تومان</span>
+        <span className="mt-1 block truncate text-xs text-[#a18a5d]">{formatProductPrice(item.price)} تومان</span>
       </span>
       <span className="text-[#b2945b]" aria-hidden="true">←</span>
     </button>
