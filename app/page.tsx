@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "فروشگاه سینمایی ShineBride",
+  title: "ShineBride | اکسسوری لوکس عروس",
   description: "اکسسوری عروس و محصولات ShineBride با تجربه‌ای سینمایی و لوکس.",
 };
 
